@@ -136,9 +136,9 @@ fun LoadoutCard(
     modifier: Modifier = Modifier
 ) {
     val gameAccent = when (loadout.game.lowercase()) {
-        "bgmi" -> MaterialTheme.colorScheme.primary
-        "free fire" -> MaterialTheme.colorScheme.secondary
-        "codm" -> MaterialTheme.colorScheme.tertiary
+        "bgmi", "pubg mobile" -> MaterialTheme.colorScheme.primary
+        "valorant", "fortnite", "apex legends" -> MaterialTheme.colorScheme.secondary
+        "codm", "counter-strike 2", "standoff 2" -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.primary
     }
 

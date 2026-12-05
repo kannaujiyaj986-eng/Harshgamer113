@@ -46,14 +46,14 @@ class HarshgamerRepository(
                         createdAt = now - 4000L
                     ),
                     LoadoutEntity(
-                        title = "One-Tap Desert Eagle",
-                        game = "Free Fire",
-                        code = "FF113-HEAD-9940-PRO",
-                        cameraSens = 192,
-                        adsSens = 178,
-                        gyroSens = 0,
-                        clawStyle = "3-Finger Drag Shot",
-                        notes = "High general drag for crisp close-range headlocks.",
+                        title = "PUBG Mobile Zero-Kick AKM",
+                        game = "PUBG Mobile",
+                        code = "PUBGM-113-AKM-6820-GYRO",
+                        cameraSens = 132,
+                        adsSens = 114,
+                        gyroSens = 310,
+                        clawStyle = "4-Finger Full Gyro",
+                        notes = "Crisp close-to-mid AKM spray with quick red-dot tracking.",
                         isFavorite = true,
                         isDefault = true,
                         createdAt = now - 3000L
@@ -82,6 +82,19 @@ class HarshgamerRepository(
                         notes = "Cyan 1-4-2-0 static crosshair with crisp head-level micro-control.",
                         isFavorite = false,
                         isDefault = true,
+                        createdAt = now - 1500L
+                    ),
+                    LoadoutEntity(
+                        title = "Fortnite Zero Build Lock-On",
+                        game = "Fortnite",
+                        code = "FN-113-ZB-8840-FLICK",
+                        cameraSens = 140,
+                        adsSens = 115,
+                        gyroSens = 0,
+                        clawStyle = "Turbo Edit + Rapid Track",
+                        notes = "Balanced look/ADS speed for Zero Build mid-range tracking.",
+                        isFavorite = false,
+                        isDefault = true,
                         createdAt = now - 1000L
                     )
                 )
@@ -92,16 +105,16 @@ class HarshgamerRepository(
             dao.insertScrims(
                 listOf(
                     ScrimEntity(
-                        title = "Free Fire Bermuda Free Custom Cup",
-                        game = "Free Fire",
-                        mode = "Clash Squad 4v4",
-                        mapName = "Bermuda",
+                        title = "PUBG Mobile Miramar Squad Clash",
+                        game = "PUBG Mobile",
+                        mode = "Classic Squad",
+                        mapName = "Miramar",
                         scheduleLabel = "Tonight • 7:30 PM IST",
                         customTimeLabel = "Custom Room Opens 7:15 PM • Match 7:30 PM",
                         entryFee = "FREE",
                         prizeLabel = "Free Redeem Code + MVP Crown",
                         roomIdAndPass = "Room ID posted 15 min before match",
-                        rulesDetails = "No Grenade/Double Vector • Unlimited Gloo Wall • Screenshot winner for Redeem Code",
+                        rulesDetails = "No Emulator • Fair Play • Winner send screenshot for Redeem Code",
                         organizerName = "Harshgamer113",
                         organizerEmail = "squad113@harshgamer.app",
                         maxSlots = 16,
@@ -137,6 +150,21 @@ class HarshgamerRepository(
                         organizerEmail = "squad113@harshgamer.app",
                         maxSlots = 12,
                         filledSlots = 8
+                    ),
+                    ScrimEntity(
+                        title = "Valorant Ascent 5v5 Showdown",
+                        game = "Valorant",
+                        mode = "5v5 Custom",
+                        mapName = "Ascent",
+                        scheduleLabel = "Sunday • 6:00 PM IST",
+                        customTimeLabel = "Party Lobby Opens 5:45 PM IST",
+                        entryFee = "FREE",
+                        prizeLabel = "MVP Spotlight + Redeem Drop",
+                        rulesDetails = "Tournament mode enabled • Overtime ON • Fair play",
+                        organizerName = "Harshgamer113",
+                        organizerEmail = "squad113@harshgamer.app",
+                        maxSlots = 10,
+                        filledSlots = 6
                     )
                 )
             )
@@ -166,13 +194,13 @@ class HarshgamerRepository(
                         playedAt = now - 43_200_000L
                     ),
                     MatchLogEntity(
-                        game = "Free Fire",
-                        mode = "CS Ranked",
-                        mapName = "Purgatory",
-                        kills = 9,
-                        placement = 2,
+                        game = "Valorant",
+                        mode = "5v5 Competitive",
+                        mapName = "Ascent",
+                        kills = 24,
+                        placement = 1,
                         damage = 3420,
-                        notes = "Double Desert Eagle opening picks on round 4.",
+                        notes = "Double Sheriff opening picks on round 4 clutch.",
                         playedAt = now - 14_400_000L
                     )
                 )
@@ -207,22 +235,80 @@ class HarshgamerRepository(
             )
         }
 
-        val defaultOwner = "squad113@harshgamer.app"
-        if (dao.getPlayerProfileOnce(defaultOwner) == null) {
-            dao.upsertPlayerProfile(
-                PlayerProfileEntity(
-                    ownerEmail = defaultOwner,
-                    username = "harshgamer113",
-                    fullName = "Harshgamer113",
-                    gamerTag = "Harshgamer113",
-                    mainGame = "BGMI",
-                    role = "IGL • Assaulter",
-                    deviceName = "120FPS Pro OLED",
-                    targetKd = "5.0 K/D",
-                    bio = "Pro Esports Creator • 4-Finger Gyro • Squad 113 Official Hub."
-                )
+        val communityProfiles = listOf(
+            PlayerProfileEntity(
+                ownerEmail = "squad113@harshgamer.app",
+                username = "harshgamer113",
+                fullName = "Harshgamer113",
+                gamerTag = "Harshgamer113",
+                mainGame = "BGMI",
+                role = "IGL • Assaulter",
+                deviceName = "120FPS Pro OLED",
+                targetKd = "5.0 K/D",
+                bio = "Pro Esports Creator • 4-Finger Gyro • Squad 113 Official Hub."
+            ),
+            PlayerProfileEntity(
+                ownerEmail = "aarav@harshgamer.app",
+                username = "aarav_igl",
+                fullName = "Aarav Sharma",
+                gamerTag = "Aarav_IGL",
+                mainGame = "BGMI",
+                role = "Squad Lead • IGL",
+                deviceName = "ROG Phone 8",
+                targetKd = "5.4 K/D",
+                bio = "Season 11 Conqueror IGL • Looking for 4-finger gyro assaulters."
+            ),
+            PlayerProfileEntity(
+                ownerEmail = "rohan@harshgamer.app",
+                username = "rohan_clutch",
+                fullName = "Rohan Verma",
+                gamerTag = "RohanClutch",
+                mainGame = "PUBG Mobile",
+                role = "Entry Rusher",
+                deviceName = "iQOO 120FPS",
+                targetKd = "4.8 K/D",
+                bio = "PUBG Mobile & CODM close-range squad specialist."
+            ),
+            PlayerProfileEntity(
+                ownerEmail = "vikram@harshgamer.app",
+                username = "vikram_op",
+                fullName = "Vikram Singh",
+                gamerTag = "Vikram_OP",
+                mainGame = "Valorant",
+                role = "Duelist • Sniper",
+                deviceName = "OnePlus 12R",
+                targetKd = "4.6 K/D",
+                bio = "Valorant & Apex Legends custom room host & Operator main."
+            ),
+            PlayerProfileEntity(
+                ownerEmail = "priya@harshgamer.app",
+                username = "priya_plays",
+                fullName = "Priya Nair",
+                gamerTag = "PriyaPlays",
+                mainGame = "BGMI",
+                role = "Entry Fragger",
+                deviceName = "iPad Pro M2",
+                targetKd = "6.1 K/D",
+                bio = "120 FPS TDM daily grinder • Squad 113 regular."
+            ),
+            PlayerProfileEntity(
+                ownerEmail = "kabir@harshgamer.app",
+                username = "kabir_gtav",
+                fullName = "Kabir Mehta",
+                gamerTag = "KabirRP",
+                mainGame = "GTA V",
+                role = "Heist Lead • Driver",
+                deviceName = "RTX Gaming Rig",
+                targetKd = "4.2 K/D",
+                bio = "GTA V Online, Fortnite & Rocket League daily squad events."
             )
+        )
+        communityProfiles.forEach { sample ->
+            if (dao.getPlayerProfileOnce(sample.ownerEmail) == null) {
+                dao.upsertPlayerProfile(sample)
+            }
         }
+        val defaultOwner = "squad113@harshgamer.app"
 
         val channelShortsUrl = "https://www.youtube.com/@harshgamer-113/shorts"
         val curatedVideos = listOf(
@@ -241,7 +327,7 @@ class HarshgamerRepository(
                 publishedAt = now - 10_000L
             ),
             VideoItemEntity(
-                title = "BGMI & Free Fire Sensitivity Masterclass (120 FPS Settings)",
+                title = "BGMI & PUBG Mobile Sensitivity Masterclass (120 FPS Settings)",
                 category = "Sensitivity Guides",
                 duration = "15:20",
                 viewsLabel = "72K views",
@@ -283,7 +369,7 @@ class HarshgamerRepository(
                 publishedAt = now - 40_000L
             ),
             VideoItemEntity(
-                title = "1v4 Desert Eagle One-Tap Ace #Shorts",
+                title = "1v4 Miramar Compound Wipe #Shorts",
                 category = "Shorts",
                 duration = "00:38",
                 viewsLabel = "95K views",
@@ -294,7 +380,7 @@ class HarshgamerRepository(
                 youtubeUrl = channelShortsUrl,
                 uploadedBy = "Harshgamer113",
                 ownerEmail = defaultOwner,
-                description = "Free Fire Clash Squad clean 4-headshot wipe in 18 seconds! #freefire #shorts",
+                description = "PUBG Mobile clean 4-headshot squad wipe in 18 seconds! #pubgmobile #shorts",
                 isSaved = false,
                 publishedAt = now - 5_000L
             ),
@@ -315,7 +401,7 @@ class HarshgamerRepository(
                 publishedAt = now - 4_500L
             ),
             VideoItemEntity(
-                title = "Fastest Sit-Up Gloo Wall Trick in Free Fire #Shorts",
+                title = "Fastest Reflex Flicks in Valorant & CODM #Shorts",
                 category = "Shorts",
                 duration = "00:31",
                 viewsLabel = "140K views",
@@ -326,7 +412,7 @@ class HarshgamerRepository(
                 youtubeUrl = channelShortsUrl,
                 uploadedBy = "Harshgamer113",
                 ownerEmail = defaultOwner,
-                description = "360-degree sit-up gloo wall speed combo for custom rooms! #freefire #gloowall #shorts",
+                description = "360-degree micro-flick combo for custom lobbies! #valorant #codm #shorts",
                 isSaved = false,
                 publishedAt = now - 4_000L
             ),
@@ -422,7 +508,7 @@ class HarshgamerRepository(
                 youtubeUrl = channelShortsUrl,
                 uploadedBy = "Harshgamer113",
                 ownerEmail = defaultOwner,
-                description = "CS Rank grandmaster rush with UMP drag headshots! #freefireshorts #shorts",
+                description = "Ranked rush with UMP45 crouch-hipfire headshots! #codm #shorts",
                 isSaved = false,
                 publishedAt = now - 1_000L
             ),
@@ -490,11 +576,11 @@ class HarshgamerRepository(
                         sentAt = now - 120_000L
                     ),
                     com.example.data.local.ChatMessageEntity(
-                        roomId = "freefire",
-                        senderId = "vikram_ff_uid",
-                        senderName = "Vikram_FF",
-                        senderRole = "RUSHER",
-                        message = "Anyone running Clash Squad custom tonight? Using the Desert Eagle preset.",
+                        roomId = "valorant",
+                        senderId = "vikram_op_uid",
+                        senderName = "Vikram_OP",
+                        senderRole = "DUELIST",
+                        message = "Anyone queueing Valorant 5v5 custom tonight? Using the Radiant 1600 DPI preset.",
                         isFromCurrentUser = false,
                         sentAt = now - 90_000L
                     )
@@ -594,9 +680,9 @@ class HarshgamerRepository(
         val id = dao.insertScrim(
             ScrimEntity(
                 title = cleanTitle.take(100),
-                game = game.trim().ifBlank { "Free Fire" },
-                mode = mode.trim().ifBlank { "Clash Squad 4v4" },
-                mapName = mapName.trim().ifBlank { "Bermuda" },
+                game = game.trim().ifBlank { "BGMI" },
+                mode = mode.trim().ifBlank { "Squad TPP" },
+                mapName = mapName.trim().ifBlank { "Erangel" },
                 scheduleLabel = cleanSchedule.ifBlank { cleanCustomTime },
                 customTimeLabel = cleanCustomTime.take(120),
                 entryFee = entryFee.trim().ifBlank { "FREE" }.uppercase(),

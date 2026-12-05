@@ -65,7 +65,12 @@ private val CHAT_ROOMS = listOf(
     ChatRoomOption("global", "Global"),
     ChatRoomOption("scrims", "Scrims LFG"),
     ChatRoomOption("bgmi", "BGMI"),
-    ChatRoomOption("freefire", "Free Fire")
+    ChatRoomOption("pubg", "PUBG Mobile"),
+    ChatRoomOption("codm", "CODM"),
+    ChatRoomOption("valorant", "Valorant"),
+    ChatRoomOption("fortnite", "Fortnite"),
+    ChatRoomOption("gtav", "GTA V"),
+    ChatRoomOption("roblox", "Roblox")
 )
 
 private val REPORT_REASONS = listOf("Spam or Ads", "Abusive Language", "Scam / Phishing", "Off-topic")

@@ -69,6 +69,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.SupportedGames
 import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.SquadNoteEntity
 import com.example.ui.HarshgamerUiState
@@ -506,7 +507,7 @@ private fun SquadNoteCard(
 }
 
 @Composable
-private fun EditProfileDialog(
+fun EditProfileDialog(
     current: PlayerProfileEntity?,
     fallbackName: String,
     fallbackUsername: String,
@@ -559,6 +560,15 @@ private fun EditProfileDialog(
                             .weight(1f)
                             .testTag("input_profile_gamertag")
                     )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(SupportedGames.ALL) { gameOption ->
+                        FilterChip(
+                            selected = mainGame.equals(gameOption, ignoreCase = true),
+                            onClick = { mainGame = gameOption },
+                            label = { Text(gameOption) }
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(

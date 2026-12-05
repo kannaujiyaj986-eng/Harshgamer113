@@ -119,8 +119,7 @@ jobs:
         id: prepare_asset
         run: |
           EXPECTED_APK="app/build/outputs/apk/debug/app-debug.apk"
-          ASSET_DIR="${RUNNER_TEMP}/apk-release-asset"
-          mkdir -p "$ASSET_DIR"
+          ASSET_DIR=$(mktemp -d "${RUNNER_TEMP:-/tmp}/apk-release-asset.XXXXXX")
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           SAFE_REPO=$(printf '%s' "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/-\{2,\}/-/g; s/^-//; s/-$//')
           if [ -z "$SAFE_REPO" ]; then

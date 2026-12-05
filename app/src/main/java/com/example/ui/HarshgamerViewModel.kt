@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AiPromptLogEntity
 import com.example.data.local.BlockedUserEntity
+import com.example.data.local.DirectMessageEntity
+import com.example.data.local.FriendRequestEntity
 import com.example.data.local.HarshgamerDatabase
 import com.example.data.local.HelpQuestionEntity
 import com.example.data.local.LoadoutEntity
@@ -17,6 +19,7 @@ import com.example.data.local.ScrimEntity
 import com.example.data.local.SquadNoteEntity
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.ChatRepository
+import com.example.data.repository.FriendRepository
 import com.example.data.repository.HarshgamerRepository
 import com.example.data.repository.LocalGamerUser
 import com.example.data.repository.Message
@@ -84,6 +87,14 @@ data class HarshgamerUiState(
     val isAiGenerating: Boolean = false,
     val isLiveGeminiEnabled: Boolean = false,
     val isDarkTheme: Boolean = true,
+    val friendSearchQuery: String = "",
+    val allPlayerProfiles: List<PlayerProfileEntity> = emptyList(),
+    val filteredPlayerProfiles: List<PlayerProfileEntity> = emptyList(),
+    val friendRequests: List<FriendRequestEntity> = emptyList(),
+    val incomingFriendRequestCount: Int = 0,
+    val activeDmPeerEmail: String? = null,
+    val activeDmMessages: List<DirectMessageEntity> = emptyList(),
+    val recentDirectMessages: List<DirectMessageEntity> = emptyList(),
     val isReady: Boolean = false
 )
 
@@ -95,12 +106,15 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
     val videoRepository: VideoRepository
     val chatRepository: ChatRepository
     val redeemRepository: RedeemRepository
+    val friendRepository: FriendRepository
 
     private val selectedGameFilter = MutableStateFlow("All")
     private val favoritesOnly = MutableStateFlow(false)
     private val selectedNoteCategory = MutableStateFlow("All")
     private val selectedVideoCategory = MutableStateFlow("All")
     private val videoSearchQuery = MutableStateFlow("")
+    private val friendSearchQuery = MutableStateFlow("")
+    private val activeDmPeerEmail = MutableStateFlow<String?>(null)
     private val selectedChatRoom = MutableStateFlow("global")
     private val adminModeOverride = MutableStateFlow(false)
     private val videoUploadState = MutableStateFlow(VideoUploadState())
@@ -114,12 +128,22 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         authRepository = AuthRepository(application, dao)
         videoRepository = VideoRepository(dao)
         redeemRepository = RedeemRepository(dao)
+        friendRepository = FriendRepository(dao)
         chatRepository = ChatRepository(dao) { authRepository.currentUser.value }
         localStorageBytes.value = videoRepository.getLocalMediaBytesUsed(application)
         viewModelScope.launch {
             authRepository.ensureSeedCreatorAccount()
             repository.ensureSeeded()
             seeded.value = true
+            authRepository.currentUser.collect { user ->
+                if (user != null) {
+                    friendRepository.seedStarterFriendsForUser(
+                        userEmail = user.email,
+                        userName = user.displayName,
+                        username = user.username
+                    )
+                }
+            }
         }
     }
 
@@ -282,7 +306,56 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
-    val uiState: StateFlow<HarshgamerUiState> = combine(coreFlow, communityFlow, filterFlow) { core, community, filters ->
+    private data class FriendBundleSnapshot(
+        val allProfiles: List<PlayerProfileEntity>,
+        val requests: List<FriendRequestEntity>,
+        val activePeerEmail: String?,
+        val activeDmMessages: List<DirectMessageEntity>,
+        val recentDms: List<DirectMessageEntity>,
+        val searchQuery: String
+    )
+
+    private val friendRequestsFlow = authRepository.currentUser.flatMapLatest { user ->
+        if (user == null) flowOf(emptyList())
+        else friendRepository.observeFriendRequests(user.email)
+    }
+
+    private val activeDmMessagesFlow = combine(
+        authRepository.currentUser,
+        activeDmPeerEmail
+    ) { user, peer -> user?.email to peer }.flatMapLatest { (userEmail, peer) ->
+        if (userEmail.isNullOrBlank() || peer.isNullOrBlank()) flowOf(emptyList())
+        else friendRepository.observeDirectMessages(userEmail, peer)
+    }
+
+    private val recentDmMessagesFlow = authRepository.currentUser.flatMapLatest { user ->
+        if (user == null) flowOf(emptyList())
+        else friendRepository.observeAllDirectMessages(user.email)
+    }
+
+    private val friendBundleFlow = combine(
+        friendRepository.observeAllProfiles(),
+        friendRequestsFlow,
+        activeDmPeerEmail,
+        activeDmMessagesFlow,
+        combine(recentDmMessagesFlow, friendSearchQuery) { dms, q -> dms to q }
+    ) { profiles, requests, peerEmail, dmMessages, dmsAndQuery ->
+        FriendBundleSnapshot(
+            allProfiles = profiles,
+            requests = requests,
+            activePeerEmail = peerEmail,
+            activeDmMessages = dmMessages,
+            recentDms = dmsAndQuery.first,
+            searchQuery = dmsAndQuery.second
+        )
+    }
+
+    val uiState: StateFlow<HarshgamerUiState> = combine(
+        coreFlow,
+        communityFlow,
+        filterFlow,
+        friendBundleFlow
+    ) { core, community, filters, friendBundle ->
         val filteredLoadouts = core.loadouts.filter { item ->
             val gameOk = filters.game == "All" || item.game.equals(filters.game, ignoreCase = true)
             val favOk = !filters.favoritesOnly || item.isFavorite
@@ -322,6 +395,16 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         val winRate = if (total > 0) ((wins * 100.0) / total).toInt() else 0
         val bestKills = core.matches.maxOfOrNull { it.kills } ?: 0
         val isAdmin = videoRepository.isAdmin(community.user?.email, filters.adminOverride)
+
+        val filteredProfiles = friendRepository.searchProfiles(
+            profiles = friendBundle.allProfiles,
+            currentUserEmail = userEmail,
+            query = friendBundle.searchQuery
+        )
+        val incomingRequestCount = friendBundle.requests.count {
+            it.status == FriendRepository.STATUS_PENDING &&
+                it.receiverEmail.equals(userEmail, ignoreCase = true)
+        }
 
         HarshgamerUiState(
             currentUser = community.user,
@@ -368,6 +451,14 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
             isAiGenerating = filters.aiGenerating,
             isLiveGeminiEnabled = repository.isLiveGeminiEnabled,
             isDarkTheme = filters.isDarkTheme,
+            friendSearchQuery = friendBundle.searchQuery,
+            allPlayerProfiles = friendBundle.allProfiles,
+            filteredPlayerProfiles = filteredProfiles,
+            friendRequests = friendBundle.requests,
+            incomingFriendRequestCount = incomingRequestCount,
+            activeDmPeerEmail = friendBundle.activePeerEmail,
+            activeDmMessages = friendBundle.activeDmMessages,
+            recentDirectMessages = friendBundle.recentDms,
             isReady = filters.seeded
         )
     }.stateIn(
@@ -385,10 +476,80 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
     fun setNoteCategoryFilter(category: String) { selectedNoteCategory.value = category }
     fun setVideoCategoryFilter(category: String) { selectedVideoCategory.value = category }
     fun setVideoSearchQuery(query: String) { videoSearchQuery.value = query }
+    fun setFriendSearchQuery(query: String) { friendSearchQuery.value = query }
+    fun openDirectChat(peerEmail: String) { activeDmPeerEmail.value = peerEmail.trim().lowercase() }
+    fun closeDirectChat() { activeDmPeerEmail.value = null }
     fun setChatRoom(roomId: String) { selectedChatRoom.value = roomId }
     fun toggleAdminMode() { adminModeOverride.value = !adminModeOverride.value }
     fun setRememberLogin(enabled: Boolean) { authRepository.setRememberLogin(enabled) }
     fun setDarkTheme(dark: Boolean) { authRepository.setDarkTheme(dark) }
+
+    fun sendFriendRequest(
+        receiverProfile: PlayerProfileEntity,
+        onResult: (Result<Long>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val user = uiState.value.currentUser
+            if (user == null) {
+                onResult(Result.failure(IllegalStateException("Please log in first.")))
+                return@launch
+            }
+            val senderName = uiState.value.playerProfile?.fullName?.ifBlank { user.displayName } ?: user.displayName
+            val senderUsername = uiState.value.playerProfile?.username?.ifBlank { user.username } ?: user.username
+            onResult(
+                friendRepository.sendFriendRequest(
+                    senderEmail = user.email,
+                    senderName = senderName,
+                    senderUsername = senderUsername,
+                    receiverProfile = receiverProfile
+                )
+            )
+        }
+    }
+
+    fun acceptFriendRequest(requestId: Long, onResult: (Result<String>) -> Unit) {
+        viewModelScope.launch {
+            val email = uiState.value.currentUser?.email.orEmpty()
+            onResult(friendRepository.acceptFriendRequest(requestId, email))
+        }
+    }
+
+    fun rejectFriendRequest(requestId: Long, onResult: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val email = uiState.value.currentUser?.email.orEmpty()
+            onResult(friendRepository.rejectFriendRequest(requestId, email))
+        }
+    }
+
+    fun cancelOrRemoveFriend(requestId: Long, onResult: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val email = uiState.value.currentUser?.email.orEmpty()
+            onResult(friendRepository.cancelOrRemoveFriend(requestId, email))
+        }
+    }
+
+    fun sendDirectMessage(
+        receiverEmail: String,
+        message: String,
+        onResult: (Result<Long>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val user = uiState.value.currentUser
+            if (user == null) {
+                onResult(Result.failure(IllegalStateException("Please log in first.")))
+                return@launch
+            }
+            val senderName = uiState.value.playerProfile?.fullName?.ifBlank { user.displayName } ?: user.displayName
+            onResult(
+                friendRepository.sendDirectMessage(
+                    senderEmail = user.email,
+                    senderName = senderName,
+                    receiverEmail = receiverEmail,
+                    rawText = message
+                )
+            )
+        }
+    }
 
     fun refreshLocalStorageUsage() {
         localStorageBytes.value = videoRepository.getLocalMediaBytesUsed(getApplication())

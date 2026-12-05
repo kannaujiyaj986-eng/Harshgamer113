@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,20 +24,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -57,7 +53,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.LoadoutEntity
 import com.example.ui.HarshgamerUiState
+import com.example.ui.components.CommunityLinksCard
 import com.example.ui.components.CyberSectionHeader
 import com.example.ui.components.CyberStatusBadge
 import com.example.ui.components.LoadoutCard
@@ -81,8 +77,7 @@ fun ArenaScreen(
     onToggleFavorite: (LoadoutEntity) -> Unit,
     onNavigateToLoadouts: () -> Unit,
     onNavigateToScrims: () -> Unit,
-    onNavigateToVideosUpload: () -> Unit = {},
-    onNavigateToChannel: () -> Unit = {},
+    onNavigateToFriends: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToRedeem: () -> Unit = {},
@@ -90,11 +85,12 @@ fun ArenaScreen(
     onNavigateToChats: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val creatorUid = stringResource(R.string.creator_uid_value)
     val featuredLoadouts = uiState.loadouts.take(3)
     val registeredScrimsCount = uiState.scrims.count { it.isRegistered }
-    val welcomeName = uiState.currentUser?.displayName ?: uiState.playerProfile?.gamerTag ?: "Gamer"
+    val welcomeName = uiState.playerProfile?.fullName?.ifBlank { uiState.currentUser?.displayName }
+        ?: uiState.currentUser?.displayName
+        ?: "Gamer"
 
     LazyColumn(
         modifier = modifier
@@ -108,11 +104,7 @@ fun ArenaScreen(
                 welcomeName = welcomeName,
                 creatorUid = creatorUid,
                 onCopyUid = { onCopyUid(creatorUid) },
-                onOpenYoutube = {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@harshgamer-113"))
-                    )
-                }
+                onOpenFriends = onNavigateToFriends
             )
         }
 
@@ -146,8 +138,8 @@ fun ArenaScreen(
 
         item {
             QuickDashboardActions(
-                onUploadVideo = onNavigateToVideosUpload,
-                onOpenChannel = onNavigateToChannel,
+                incomingFriendsCount = uiState.incomingFriendRequestCount,
+                onOpenFriends = onNavigateToFriends,
                 onOpenTournaments = onNavigateToScrims,
                 onOpenProfile = onNavigateToProfile,
                 onOpenSettings = onNavigateToSettings,
@@ -208,6 +200,19 @@ fun ArenaScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 CyberSectionHeader(
+                    title = "Official Community",
+                    subtitle = "Discord, Telegram, Instagram & WhatsApp Channel"
+                )
+                CommunityLinksCard()
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CyberSectionHeader(
                     title = stringResource(R.string.pro_rig_title),
                     subtitle = "Recommended competitive hardware & HUD specs"
                 )
@@ -222,7 +227,7 @@ private fun HeroCreatorSection(
     welcomeName: String,
     creatorUid: String,
     onCopyUid: () -> Unit,
-    onOpenYoutube: () -> Unit
+    onOpenFriends: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -326,19 +331,19 @@ private fun HeroCreatorSection(
             }
 
             Button(
-                onClick = onOpenYoutube,
+                onClick = onOpenFriends,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .testTag("visit_youtube_channel_button"),
+                    .testTag("hero_find_friends_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = HgRed,
                     contentColor = MaterialTheme.colorScheme.onSecondary
                 )
             ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Icon(Icons.Filled.People, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("VISIT YOUTUBE CHANNEL", style = MaterialTheme.typography.labelLarge)
+                Text("FIND FRIENDS & MESSAGE PLAYERS", style = MaterialTheme.typography.labelLarge)
             }
 
             Surface(
@@ -548,8 +553,8 @@ private fun RigSpecRow(
 
 @Composable
 private fun QuickDashboardActions(
-    onUploadVideo: () -> Unit,
-    onOpenChannel: () -> Unit,
+    incomingFriendsCount: Int,
+    onOpenFriends: () -> Unit,
     onOpenTournaments: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -564,39 +569,40 @@ private fun QuickDashboardActions(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         CyberSectionHeader(
-            title = "Creator & Hub Shortcuts",
-            subtitle = "Quick access to uploads, tournaments, help & redeem codes"
+            title = "Hub Shortcuts",
+            subtitle = "Friends search, tournaments, redeem codes & profile editing"
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Button(
-                onClick = onUploadVideo,
+                onClick = onOpenFriends,
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .testTag("arena_quick_upload_button"),
+                    .testTag("arena_quick_friends_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = HgRed,
                     contentColor = MaterialTheme.colorScheme.onSecondary
                 )
             ) {
-                Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Upload Video", style = MaterialTheme.typography.labelLarge)
+                val reqLabel = if (incomingFriendsCount > 0) "Friends ($incomingFriendsCount)" else "Add Friends"
+                Text(reqLabel, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             OutlinedButton(
-                onClick = onOpenChannel,
+                onClick = onOpenProfile,
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .testTag("arena_quick_channel_button"),
+                    .testTag("arena_quick_profile_button"),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
             ) {
-                Icon(Icons.Filled.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("My Channel", style = MaterialTheme.typography.labelLarge)
+                Text("Edit Profile", style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
         Button(
@@ -648,18 +654,6 @@ private fun QuickDashboardActions(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
-                onClick = onOpenProfile,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .testTag("arena_quick_profile_button"),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("My Profile", style = MaterialTheme.typography.labelLarge)
-            }
-            OutlinedButton(
                 onClick = onOpenSettings,
                 modifier = Modifier
                     .weight(1f)
@@ -669,29 +663,30 @@ private fun QuickDashboardActions(
             ) {
                 Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Settings", style = MaterialTheme.typography.labelLarge)
+                Text("White / Black", style = MaterialTheme.typography.labelLarge)
             }
-        }
-        OutlinedButton(
-            onClick = onOpenRedeem,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("arena_quick_redeem_button"),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f))
-        ) {
-            Icon(
-                imageVector = Icons.Filled.CardGiftcard,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "FREE REDEEM CODE (1K+ YT VIEWS)",
-                color = MaterialTheme.colorScheme.tertiary,
-                style = MaterialTheme.typography.labelLarge
-            )
+            OutlinedButton(
+                onClick = onOpenRedeem,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .testTag("arena_quick_redeem_button"),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f))
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.CardGiftcard,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Redeem Code",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.SupportedGames
 import com.example.data.local.MatchLogEntity
 import com.example.data.local.ScrimEntity
 import com.example.ui.HarshgamerUiState
@@ -73,7 +74,7 @@ import com.example.ui.components.StatMetricTile
 import com.example.ui.theme.HgRed
 import com.example.ui.theme.JetBrainsMonoFontFamily
 
-private val TOURNAMENT_GAME_FILTERS = listOf("All", "Free Fire", "BGMI", "CODM", "Valorant")
+private val TOURNAMENT_GAME_FILTERS = SupportedGames.FILTERS
 
 @Composable
 fun ScrimsScreen(
@@ -122,7 +123,7 @@ fun ScrimsScreen(
         item {
             CyberSectionHeader(
                 title = stringResource(R.string.scrims_header_title),
-                subtitle = "Host Free Fire / BGMI custom rooms, join free tournaments & log K/D"
+                subtitle = "Host custom rooms across BGMI, PUBG Mobile, CODM, Valorant & more"
             )
         }
 
@@ -184,7 +185,7 @@ fun ScrimsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         CyberStatusBadge(
-                            label = "FREE FIRE & SQUAD CUSTOM TOURNAMENTS",
+                            label = "ALL GAMES & SQUAD CUSTOM TOURNAMENTS",
                             accentColor = HgRed
                         )
                         Text(
@@ -386,10 +387,10 @@ private fun CreateTournamentDialog(
     ) -> Unit
 ) {
     var hostName by remember(defaultHostName) { mutableStateOf(defaultHostName) }
-    var game by remember { mutableStateOf("Free Fire") }
+    var game by remember { mutableStateOf("BGMI") }
     var title by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf("Clash Squad 4v4") }
-    var mapName by remember { mutableStateOf("Bermuda") }
+    var mode by remember { mutableStateOf("Squad TPP") }
+    var mapName by remember { mutableStateOf("Erangel") }
     var entryFee by remember { mutableStateOf("FREE") }
     var scheduleLabel by remember { mutableStateOf("Today • 8:00 PM IST") }
     var customTimeLabel by remember { mutableStateOf("Custom Room opens 7:45 PM • Match 8:00 PM") }
@@ -398,7 +399,7 @@ private fun CreateTournamentDialog(
     var rulesDetails by remember { mutableStateOf("No Emulator • Fair Play • Winner send screenshot") }
     var maxSlotsText by remember { mutableStateOf("16") }
 
-    val games = listOf("Free Fire", "BGMI", "CODM", "Valorant")
+    val games = SupportedGames.ALL
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -415,12 +416,9 @@ private fun CreateTournamentDialog(
                             selected = game == g,
                             onClick = {
                                 game = g
-                                when (g) {
-                                    "Free Fire" -> { mode = "Clash Squad 4v4"; mapName = "Bermuda" }
-                                    "BGMI" -> { mode = "Squad TPP"; mapName = "Erangel" }
-                                    "CODM" -> { mode = "5v5 SnD"; mapName = "Standoff" }
-                                    "Valorant" -> { mode = "5v5 Custom"; mapName = "Ascent" }
-                                }
+                                val (defaultMode, defaultMap) = SupportedGames.defaultModeAndMap(g)
+                                mode = defaultMode
+                                mapName = defaultMap
                             },
                             label = { Text(g) }
                         )
@@ -440,7 +438,7 @@ private fun CreateTournamentDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Tournament Title") },
-                    placeholder = { Text("e.g. Free Fire Bermuda Free Custom") },
+                    placeholder = { Text("e.g. BGMI Erangel Free Custom") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -725,7 +723,7 @@ private fun LogMatchDialog(
     var damageText by remember { mutableStateOf("1650") }
     var notes by remember { mutableStateOf("") }
 
-    val games = listOf("BGMI", "Free Fire", "CODM", "Valorant")
+    val games = SupportedGames.ALL
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -737,7 +735,12 @@ private fun LogMatchDialog(
                     items(games) { g ->
                         FilterChip(
                             selected = game == g,
-                            onClick = { game = g },
+                            onClick = {
+                                game = g
+                                val (defaultMode, defaultMap) = SupportedGames.defaultModeAndMap(g)
+                                mode = defaultMode
+                                mapName = defaultMap
+                            },
                             label = { Text(g) }
                         )
                     }

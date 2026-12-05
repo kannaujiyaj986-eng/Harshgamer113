@@ -197,3 +197,28 @@ data class RedeemGiveawayEntity(
     val isActive: Boolean = true,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "friend_requests")
+data class FriendRequestEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val senderEmail: String,
+    val senderName: String,
+    val senderUsername: String,
+    val receiverEmail: String,
+    val receiverName: String,
+    val receiverUsername: String,
+    val status: String = "PENDING", // PENDING, ACCEPTED, REJECTED
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "direct_messages")
+data class DirectMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val senderEmail: String,
+    val senderName: String,
+    val receiverEmail: String,
+    val message: String,
+    val sentAt: Long = System.currentTimeMillis()
+)
+

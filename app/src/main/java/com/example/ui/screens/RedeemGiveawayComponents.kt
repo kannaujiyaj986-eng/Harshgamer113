@@ -51,6 +51,14 @@ import com.example.data.repository.RedeemRepository
 import com.example.ui.components.CyberStatusBadge
 import com.example.ui.theme.HgRed
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private fun formatUploadDate(timestampMs: Long): String {
+    if (timestampMs <= 0L) return "Today"
+    return SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(timestampMs))
+}
 
 @Composable
 fun UserGiveawayDropCard(
@@ -223,7 +231,7 @@ fun CreateGiveawayDialog(
     onConfirm: (title: String, rewardType: String, code: String, maxClaims: Int) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
-    var rewardType by remember { mutableStateOf("Google Play / Free Fire Code") }
+    var rewardType by remember { mutableStateOf("Google Play / Game Redeem Code") }
     var code by remember { mutableStateOf(onGenerateCode()) }
     var maxClaimsText by remember { mutableStateOf("25") }
 
@@ -237,7 +245,7 @@ fun CreateGiveawayDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Giveaway Title") },
-                    placeholder = { Text("e.g. Sunday Free Fire Diamonds Drop") },
+                    placeholder = { Text("e.g. Sunday BGMI UC & Redeem Drop") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()

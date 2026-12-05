@@ -213,4 +213,41 @@ interface HarshgamerDao {
 
     @Query("DELETE FROM redeem_giveaways WHERE id = :id")
     suspend fun deleteGiveawayById(id: Long)
+
+    // Player Account Directory, Friend Requests & 1-on-1 Direct Messaging
+    @Query("SELECT * FROM player_profile ORDER BY updatedAt DESC")
+    fun observeAllPlayerProfiles(): Flow<List<PlayerProfileEntity>>
+
+    @Query("SELECT * FROM player_profile ORDER BY updatedAt DESC")
+    suspend fun getAllPlayerProfilesOnce(): List<PlayerProfileEntity>
+
+    @Query("SELECT * FROM friend_requests WHERE senderEmail = :email OR receiverEmail = :email ORDER BY updatedAt DESC")
+    fun observeFriendRequestsForUser(email: String): Flow<List<FriendRequestEntity>>
+
+    @Query("SELECT * FROM friend_requests WHERE senderEmail = :email OR receiverEmail = :email ORDER BY updatedAt DESC")
+    suspend fun getFriendRequestsForUserOnce(email: String): List<FriendRequestEntity>
+
+    @Query("SELECT * FROM friend_requests WHERE (senderEmail = :userA AND receiverEmail = :userB) OR (senderEmail = :userB AND receiverEmail = :userA) ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun findFriendRequestBetween(userA: String, userB: String): FriendRequestEntity?
+
+    @Query("SELECT * FROM friend_requests WHERE id = :id LIMIT 1")
+    suspend fun getFriendRequestById(id: Long): FriendRequestEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFriendRequest(request: FriendRequestEntity): Long
+
+    @Update
+    suspend fun updateFriendRequest(request: FriendRequestEntity)
+
+    @Query("DELETE FROM friend_requests WHERE id = :id")
+    suspend fun deleteFriendRequestById(id: Long)
+
+    @Query("SELECT * FROM direct_messages WHERE (senderEmail = :userA AND receiverEmail = :userB) OR (senderEmail = :userB AND receiverEmail = :userA) ORDER BY sentAt ASC LIMIT 200")
+    fun observeDirectMessagesBetween(userA: String, userB: String): Flow<List<DirectMessageEntity>>
+
+    @Query("SELECT * FROM direct_messages WHERE senderEmail = :email OR receiverEmail = :email ORDER BY sentAt DESC LIMIT 200")
+    fun observeAllDirectMessagesForUser(email: String): Flow<List<DirectMessageEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDirectMessage(message: DirectMessageEntity): Long
 }

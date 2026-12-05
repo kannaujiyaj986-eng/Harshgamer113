@@ -1,7 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,10 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.HelpQuestionEntity
+import com.example.ui.components.CommunityLinksCard
 import com.example.ui.components.CyberSectionHeader
 import com.example.ui.components.CyberStatusBadge
 import com.example.ui.theme.HgRed
@@ -52,20 +49,20 @@ private data class FaqItem(val question: String, val answer: String)
 
 private val HELP_FAQS = listOf(
     FaqItem(
-        "How do I copy Harshgamer113 sensitivity codes?",
-        "Open Home -> Loadouts, tap the copy icon on any preset card, and paste the share code directly inside your game's sensitivity settings."
+        "How do I search players, send Friend Requests & Message?",
+        "Open the Friends tab in the bottom bar, type any player's name, @username, or game in the search box, send a Friend Request, and tap Message to chat 1-on-1."
     ),
     FaqItem(
         "How do free Tournaments & Custom Rooms work?",
-        "Tap the center Tournaments tab to join Free Fire / BGMI rooms with your Name & IGN, or host your own tournament with custom room timings."
+        "Tap the center Tournaments tab to join BGMI, PUBG Mobile, CODM, Valorant, Fortnite & other game rooms with your Name & IGN, or host your own tournament with custom room timings."
     ),
     FaqItem(
-        "How do I upload videos & @harshgamer-113 Shorts?",
-        "Open the Videos tab to browse 10+ @harshgamer-113 Shorts or upload your own video via App Vault, Cloudinary, or TeraBox link."
+        "How do I claim a Free Redeem Code?",
+        "Open the Redeem tab, claim public Creator Giveaway drops or submit your 1,000+ view YouTube video link for a free Redeem Code."
     ),
     FaqItem(
-        "Why does AI Studio show sample placeholder responses?",
-        "Live Gemini AI generation in Android requires Firebase AI Logic to be enabled. Until Firebase is connected, AI Studio runs in local sample mode."
+        "How do I edit my Profile & change app theme color?",
+        "Open the Profile tab to upload your Photo & Cover Banner or edit your details. Open App Settings inside Profile to switch between White and Black theme."
     )
 )
 
@@ -77,7 +74,6 @@ fun HelpScreen(
     onOpenTournaments: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
-    val context = LocalContext.current
     var questionDraft by remember { mutableStateOf("") }
 
     LazyColumn(
@@ -242,7 +238,7 @@ fun HelpScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Join Free Fire & BGMI free custom tournaments with your Name or host your own match lobby.",
+                            text = "Join BGMI, PUBG Mobile, CODM, Valorant & all other game custom tournaments with your Name or host your own match lobby.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -309,43 +305,7 @@ fun HelpScreen(
         }
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, HgRed.copy(alpha = 0.5f))
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CyberStatusBadge(label = "OFFICIAL CHANNEL", accentColor = HgRed)
-                    Text(
-                        text = "Need direct community updates or live stream schedules?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Button(
-                        onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@harshgamer-113"))
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("help_youtube_button"),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = HgRed,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
-                        )
-                    ) {
-                        Icon(Icons.Filled.OpenInNew, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("VISIT @HARSHGAMER-113", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
+            CommunityLinksCard()
         }
     }
 }

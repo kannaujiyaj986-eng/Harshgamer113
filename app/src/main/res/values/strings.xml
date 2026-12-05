@@ -14,7 +14,7 @@
     <string name="cd_app_logo">Harshgamer113 professional esports logo</string>
     <string name="creator_tagline">Pro Esports Creator • 4-Finger Gyro</string>
     <string name="creator_uid_label">Creator UID</string>
-    <string name="creator_uid_value">HG113-IND-7749</string>
+    <string name="creator_uid_value">UID-9776197811</string>
     <string name="copy_uid_action">Copy UID</string>
     <string name="uid_copied_msg">Creator UID copied to clipboard</string>
     <string name="code_copied_msg">Sensitivity code copied: %1$s</string>
@@ -54,4 +54,9 @@
     <string name="cd_copy_code">Copy sensitivity code</string>
     <string name="cd_delete_item">Delete item</string>
     <string name="cd_pin_note">Pin or unpin note</string>
+
+    <string name="community_discord_url">https://discord.com/invite/JHX5mh7WM</string>
+    <string name="community_telegram_url">https://t.me/+sGwFQdTJIL4zN2Q1</string>
+    <string name="community_instagram_url">https://www.instagram.com/harshgamer113/</string>
+    <string name="community_whatsapp_url">https://www.whatsapp.com/channel/0029VbD6TLnKGGGJrPKb1a2R</string>
 </resources>

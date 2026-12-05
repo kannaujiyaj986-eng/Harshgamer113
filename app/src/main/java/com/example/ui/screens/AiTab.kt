@@ -60,7 +60,7 @@ private val AI_CATEGORIES = listOf(
     "Squad Strategy"
 )
 private val QUICK_PROMPTS = listOf(
-    "Free Fire headshot video script & tags",
+    "Valorant & BGMI clutch video script & tags",
     "BGMI 1v4 clutch title & description",
     "YouTube Shorts viral hone ke tips",
     "Tournament jeetne ki best strategy"

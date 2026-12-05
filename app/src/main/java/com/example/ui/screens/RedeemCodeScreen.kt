@@ -100,9 +100,12 @@ fun RedeemCodeScreen(
     onGenerateCode: () -> String,
     onCopyCode: (String) -> Unit,
     onFeedback: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit = {},
+    showBackButton: Boolean = true
 ) {
-    BackHandler(onBack = onBack)
+    if (showBackButton) {
+        BackHandler(onBack = onBack)
+    }
     val context = LocalContext.current
     val currentUserEmail = uiState.currentUser?.email.orEmpty()
 
@@ -142,16 +145,18 @@ fun RedeemCodeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("redeem_back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back"
-                    )
+                if (showBackButton) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("redeem_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("REDEEM CODE CENTER", style = MaterialTheme.typography.headlineMedium)

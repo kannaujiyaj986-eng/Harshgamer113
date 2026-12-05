@@ -39,13 +39,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.SupportedGames
 import com.example.data.local.LoadoutEntity
 import com.example.ui.HarshgamerUiState
 import com.example.ui.components.CyberSectionHeader
 import com.example.ui.components.EmptyCyberState
 import com.example.ui.components.LoadoutCard
 
-private val GAME_FILTERS = listOf("All", "BGMI", "Free Fire", "CODM", "Valorant")
+private val GAME_FILTERS = SupportedGames.FILTERS
 
 @Composable
 fun LoadoutsScreen(
@@ -194,7 +195,7 @@ private fun CreateLoadoutDialog(
     var clawStyle by remember { mutableStateOf("4-Finger Gyro") }
     var notes by remember { mutableStateOf("") }
 
-    val gameChoices = listOf("BGMI", "Free Fire", "CODM", "Valorant")
+    val gameChoices = SupportedGames.ALL
     val canSave = title.isNotBlank() && code.isNotBlank()
 
     AlertDialog(

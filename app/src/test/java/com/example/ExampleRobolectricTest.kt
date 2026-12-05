@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.HarshgamerDatabase
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.ChatRepository
+import com.example.data.repository.FriendRepository
 import com.example.data.repository.HarshgamerRepository
 import com.example.data.repository.LocalGamerUser
 import com.example.data.repository.RedeemRepository
@@ -33,6 +34,7 @@ class ExampleRobolectricTest {
     private lateinit var videoRepository: VideoRepository
     private lateinit var chatRepository: ChatRepository
     private lateinit var redeemRepository: RedeemRepository
+    private lateinit var friendRepository: FriendRepository
 
     @Before
     fun setup() {
@@ -45,6 +47,7 @@ class ExampleRobolectricTest {
         authRepository = AuthRepository(context, dao)
         videoRepository = VideoRepository(dao)
         redeemRepository = RedeemRepository(dao)
+        friendRepository = FriendRepository(dao)
         chatRepository = ChatRepository(dao) {
             authRepository.currentUser.value ?: LocalGamerUser("Tester113", "tester@harshgamer.app", "tester113")
         }
@@ -61,6 +64,11 @@ class ExampleRobolectricTest {
     fun appNameMatchesHarshgamer113() {
         val appName = context.getString(R.string.app_name)
         assertEquals("Harshgamer113", appName)
+        assertEquals("https://discord.com/invite/JHX5mh7WM", context.getString(R.string.community_discord_url))
+        assertEquals("https://t.me/+sGwFQdTJIL4zN2Q1", context.getString(R.string.community_telegram_url))
+        assertEquals("https://www.instagram.com/harshgamer113/", context.getString(R.string.community_instagram_url))
+        assertEquals("https://www.whatsapp.com/channel/0029VbD6TLnKGGGJrPKb1a2R", context.getString(R.string.community_whatsapp_url))
+        assertEquals("UID-9776197811", context.getString(R.string.creator_uid_value))
     }
 
     @Test
@@ -325,10 +333,10 @@ class ExampleRobolectricTest {
         assertEquals("YOUTUBE", videoRepository.detectStorageType("https://youtu.be/dQw4w9WgXcQ"))
 
         videoRepository.saveVideo(
-            title = "Free Fire Headshot #Shorts",
-            desc = "Desert Eagle 1v4",
+            title = "BGMI Headshot #Shorts",
+            desc = "M416 1v4",
             category = "Shorts",
-            videoUrl = "file:///videos/ff_short.mp4",
+            videoUrl = "file:///videos/bgmi_short.mp4",
             thumbUrl = "",
             uploadedBy = "Harshgamer113",
             ownerEmail = "squad113@harshgamer.app",
@@ -336,7 +344,7 @@ class ExampleRobolectricTest {
             isShort = true,
             storageType = "LOCAL"
         )
-        val savedShort = videoRepository.getVideos().first { it.title == "Free Fire Headshot #Shorts" }
+        val savedShort = videoRepository.getVideos().first { it.title == "BGMI Headshot #Shorts" }
         assertTrue(savedShort.isShort)
         assertEquals("LOCAL", savedShort.storageType)
         assertFalse(savedShort.isLiked)
@@ -363,9 +371,9 @@ class ExampleRobolectricTest {
 
         val dropId = redeemRepository.createGiveaway(
             isAdmin = true,
-            title = "Sunday Free Fire Code Drop",
-            rewardType = "Free Fire Code",
-            code = "FF113-SUNDAY-777",
+            title = "Sunday BGMI Code Drop",
+            rewardType = "BGMI UC Code",
+            code = "BGMI113-SUNDAY-777",
             creatorName = "Harshgamer113",
             creatorEmail = "squad113@harshgamer.app",
             maxClaims = 1
@@ -373,7 +381,7 @@ class ExampleRobolectricTest {
 
         val firstClaim = redeemRepository.claimGiveaway(dropId, "winner1@harshgamer.app")
         assertTrue(firstClaim.isSuccess)
-        assertEquals("FF113-SUNDAY-777", firstClaim.getOrNull())
+        assertEquals("BGMI113-SUNDAY-777", firstClaim.getOrNull())
 
         // Second user rejected because maxClaims = 1 reached
         val secondClaim = redeemRepository.claimGiveaway(dropId, "winner2@harshgamer.app")
@@ -381,18 +389,18 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun freeFireTournamentHostingAndOwnerIsolationWork() = runTest {
+    fun tournamentHostingAndOwnerIsolationWork() = runTest {
         val res = repository.createTournament(
-            title = "Free Fire Bermuda Free Custom",
-            game = "Free Fire",
-            mode = "Clash Squad 4v4",
-            mapName = "Bermuda",
+            title = "Valorant Ascent Free Custom",
+            game = "Valorant",
+            mode = "5v5 Custom",
+            mapName = "Ascent",
             scheduleLabel = "Tonight • 8:00 PM IST",
             customTimeLabel = "Room opens 7:45 PM • Match 8:00 PM",
             entryFee = "FREE",
             prizeLabel = "Free Redeem Code",
             roomIdAndPass = "ID 998811 • Pass 113",
-            rulesDetails = "No double sniper • Fair play",
+            rulesDetails = "No cheats • Fair play",
             maxSlots = 16,
             organizerName = "HostPlayer",
             organizerEmail = "host@harshgamer.app"
@@ -402,7 +410,7 @@ class ExampleRobolectricTest {
 
         val stored = repository.scrims.first().first { it.id == createdId }
         assertEquals("FREE", stored.entryFee)
-        assertEquals("Free Fire", stored.game)
+        assertEquals("Valorant", stored.game)
         assertEquals("Room opens 7:45 PM • Match 8:00 PM", stored.customTimeLabel)
 
         val intruderDelete = repository.deleteTournament(createdId, "intruder@harshgamer.app", isAdmin = false)
@@ -423,19 +431,19 @@ class ExampleRobolectricTest {
         assertTrue(seededShorts.size >= 10)
         assertTrue(seededShorts.all { it.storageType == "YOUTUBE" })
 
-        val askAnyRes = repository.generateAiStudioIdeas("How to grow Free Fire YouTube channel", "Ask Anything")
+        val askAnyRes = repository.generateAiStudioIdeas("How to grow BGMI YouTube channel", "Ask Anything")
         assertTrue(askAnyRes.isSuccess)
         assertTrue(askAnyRes.getOrNull().orEmpty().contains("Sample Placeholder Response"))
 
-        val scriptRes = repository.generateAiStudioIdeas("1v4 Bermuda Rush", "Video Script")
+        val scriptRes = repository.generateAiStudioIdeas("1v4 Erangel Rush", "Video Script")
         assertTrue(scriptRes.isSuccess)
         assertTrue(scriptRes.getOrNull().orEmpty().contains("Sample Placeholder Response"))
 
         val hostTournamentRes = repository.createTournament(
             title = "Custom Clash Room",
-            game = "Free Fire",
-            mode = "Clash Squad 4v4",
-            mapName = "Bermuda",
+            game = "PUBG Mobile",
+            mode = "Classic Squad",
+            mapName = "Miramar",
             scheduleLabel = "9:00 PM IST",
             customTimeLabel = "Room 8:45 PM",
             entryFee = "FREE",
@@ -453,6 +461,12 @@ class ExampleRobolectricTest {
         assertEquals("Welcome Back", context.getString(R.string.auth_welcome_back))
         assertEquals("Create New Account", context.getString(R.string.auth_create_new_account))
         assertTrue(context.getString(R.string.app_slogan).isNotBlank())
+
+        val supported = com.example.data.SupportedGames.ALL
+        assertTrue(supported.containsAll(listOf("BGMI", "PUBG Mobile", "CODM", "Valorant", "Fortnite", "GTA V", "Roblox")))
+        assertFalse(supported.any { it.equals("Free Fire", ignoreCase = true) })
+        assertFalse(supported.any { it.equals("Minecraft", ignoreCase = true) })
+        assertFalse(supported.any { it.equals("Indie Dev Tycoon", ignoreCase = true) })
     }
 
     @Test
@@ -470,5 +484,72 @@ class ExampleRobolectricTest {
 
         val reloadedBlack = AuthRepository(context, database.harshgamerDao())
         assertTrue(reloadedBlack.isDarkTheme.value)
+    }
+
+    @Test
+    fun friendSearchRequestsAcceptDeclineAndDirectMessagingWork() = runTest {
+        repository.ensureSeeded()
+        authRepository.signup("Alice", "alice@harshgamer.app", "pass1234", "alice_113").getOrThrow()
+        authRepository.signup("Bob", "bob@harshgamer.app", "pass1234", "bob_113").getOrThrow()
+
+        val allProfiles = friendRepository.observeAllProfiles().first()
+        val searchBob = friendRepository.searchProfiles(allProfiles, "alice@harshgamer.app", "@bob_113")
+        assertEquals(1, searchBob.size)
+        assertEquals("bob@harshgamer.app", searchBob.first().ownerEmail)
+
+        val searchPubg = friendRepository.searchProfiles(allProfiles, "alice@harshgamer.app", "PUBG Mobile")
+        assertTrue(searchPubg.any { it.username == "rohan_clutch" })
+        assertFalse(searchPubg.any { it.ownerEmail == "alice@harshgamer.app" })
+
+        val reqId = friendRepository.sendFriendRequest(
+            senderEmail = "alice@harshgamer.app",
+            senderName = "Alice",
+            senderUsername = "alice_113",
+            receiverProfile = searchBob.first()
+        ).getOrThrow()
+
+        // Sender cannot accept their own sent request
+        val illegalAccept = friendRepository.acceptFriendRequest(reqId, "alice@harshgamer.app")
+        assertTrue(illegalAccept.isFailure)
+        assertTrue(illegalAccept.exceptionOrNull() is SecurityException)
+
+        // Recipient accepts friend request
+        val acceptRes = friendRepository.acceptFriendRequest(reqId, "bob@harshgamer.app")
+        assertTrue(acceptRes.isSuccess)
+        assertEquals("alice@harshgamer.app", acceptRes.getOrNull())
+        val aliceRequests = friendRepository.observeFriendRequests("alice@harshgamer.app").first()
+        assertEquals(FriendRepository.STATUS_ACCEPTED, aliceRequests.first { it.id == reqId }.status)
+
+        // 1-on-1 Direct Messaging
+        assertTrue(
+            friendRepository.sendDirectMessage(
+                "alice@harshgamer.app",
+                "Alice",
+                "bob@harshgamer.app",
+                "   "
+            ).isFailure
+        )
+        assertTrue(
+            friendRepository.sendDirectMessage(
+                "alice@harshgamer.app",
+                "Alice",
+                "bob@harshgamer.app",
+                "Join tonight BGMI custom?"
+            ).isSuccess
+        )
+        assertTrue(
+            friendRepository.sendDirectMessage(
+                "bob@harshgamer.app",
+                "Bob",
+                "alice@harshgamer.app",
+                "Yes, sending room ID now!"
+            ).isSuccess
+        )
+
+        val dmThread = friendRepository.observeDirectMessages("alice@harshgamer.app", "bob@harshgamer.app").first()
+        assertEquals(3, dmThread.size)
+        assertTrue(dmThread[0].message.contains("Friend request accepted"))
+        assertEquals("Join tonight BGMI custom?", dmThread[1].message)
+        assertEquals("Yes, sending room ID now!", dmThread[2].message)
     }
 }
