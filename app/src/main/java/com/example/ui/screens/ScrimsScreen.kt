@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -68,32 +70,59 @@ import com.example.ui.components.CyberStatusBadge
 import com.example.ui.components.EmptyCyberState
 import com.example.ui.components.ScrimCard
 import com.example.ui.components.StatMetricTile
+import com.example.ui.theme.HgRed
 import com.example.ui.theme.JetBrainsMonoFontFamily
+
+private val TOURNAMENT_GAME_FILTERS = listOf("All", "Free Fire", "BGMI", "CODM", "Valorant")
 
 @Composable
 fun ScrimsScreen(
     uiState: HarshgamerUiState,
     onRegisterScrim: (ScrimEntity, String, String, String) -> Unit,
     onLeaveScrim: (ScrimEntity) -> Unit,
+    onCreateTournament: (
+        organizerName: String,
+        title: String,
+        game: String,
+        mode: String,
+        mapName: String,
+        scheduleLabel: String,
+        customTimeLabel: String,
+        entryFee: String,
+        prizeLabel: String,
+        roomIdAndPass: String,
+        rulesDetails: String,
+        maxSlots: Int,
+        onDone: (Result<Long>) -> Unit
+    ) -> Unit,
+    onDeleteTournament: (Long, (Result<Unit>) -> Unit) -> Unit,
     onAddMatchLog: (String, String, String, Int, Int, Int, String) -> Unit,
     onDeleteMatchLog: (Long) -> Unit,
+    onFeedback: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedGameFilter by remember { mutableStateOf("All") }
     var scrimToJoin by remember { mutableStateOf<ScrimEntity?>(null) }
+    var showCreateTournamentDialog by remember { mutableStateOf(false) }
     var showLogMatchDialog by remember { mutableStateOf(false) }
+
+    val filteredTournaments = remember(uiState.scrims, selectedGameFilter) {
+        if (selectedGameFilter == "All") uiState.scrims
+        else uiState.scrims.filter { it.game.equals(selectedGameFilter, ignoreCase = true) }
+    }
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("scrims_screen"),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             CyberSectionHeader(
                 title = stringResource(R.string.scrims_header_title),
-                subtitle = "Lock squad slots or track your match K/D"
+                subtitle = "Host Free Fire / BGMI custom rooms, join free tournaments & log K/D"
             )
         }
 
@@ -127,7 +156,7 @@ fun ScrimsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(136.dp)
+                        .height(132.dp)
                         .clip(MaterialTheme.shapes.large)
                 ) {
                     Image(
@@ -155,24 +184,77 @@ fun ScrimsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         CyberStatusBadge(
-                            label = "HARSHGAMER113 OFFICIAL LOBBIES",
-                            accentColor = MaterialTheme.colorScheme.primary
+                            label = "FREE FIRE & SQUAD CUSTOM TOURNAMENTS",
+                            accentColor = HgRed
                         )
                         Text(
-                            text = "Register your squad to reserve your custom room slot.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "Join free custom rooms or post your own tournament with exact match & custom times.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
             }
 
-            items(uiState.scrims, key = { it.id }) { scrim ->
-                ScrimCard(
-                    scrim = scrim,
-                    onJoinClick = { scrimToJoin = it },
-                    onLeaveClick = onLeaveScrim
-                )
+            item {
+                Button(
+                    onClick = { showCreateTournamentDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("host_tournament_button"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = HgRed,
+                        contentColor = MaterialTheme.colorScheme.onSecondary
+                    )
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("HOST FREE TOURNAMENT", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(TOURNAMENT_GAME_FILTERS) { game ->
+                        FilterChip(
+                            selected = selectedGameFilter == game,
+                            onClick = { selectedGameFilter = game },
+                            label = { Text(game) },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("tournament_filter_${game.lowercase().replace(" ", "_")}")
+                        )
+                    }
+                }
+            }
+
+            if (filteredTournaments.isEmpty()) {
+                item {
+                    EmptyCyberState(
+                        icon = Icons.Filled.EmojiEvents,
+                        title = "No $selectedGameFilter Tournaments Yet",
+                        hint = "Tap Host Free Tournament above to post custom room details and match timings."
+                    )
+                }
+            } else {
+                val callerEmail = uiState.currentUser?.email.orEmpty()
+                items(filteredTournaments, key = { it.id }) { scrim ->
+                    val canManage = uiState.isAdmin ||
+                        (callerEmail.isNotBlank() && scrim.organizerEmail.equals(callerEmail, ignoreCase = true))
+                    ScrimCard(
+                        scrim = scrim,
+                        canManage = canManage,
+                        onJoinClick = { scrimToJoin = it },
+                        onLeaveClick = onLeaveScrim,
+                        onDeleteClick = { target ->
+                            onDeleteTournament(target.id) { res ->
+                                res.onSuccess { onFeedback("Tournament deleted") }
+                                    .onFailure { onFeedback(it.localizedMessage ?: "Delete denied") }
+                            }
+                        }
+                    )
+                }
             }
         } else {
             item {
@@ -254,6 +336,25 @@ fun ScrimsScreen(
         )
     }
 
+    if (showCreateTournamentDialog) {
+        val defaultHostName = uiState.playerProfile?.fullName?.ifBlank { uiState.currentUser?.displayName }
+            ?: uiState.currentUser?.displayName.orEmpty()
+        CreateTournamentDialog(
+            defaultHostName = defaultHostName,
+            onDismiss = { showCreateTournamentDialog = false },
+            onConfirm = { hostName, title, game, mode, map, schedule, customTime, entry, prize, roomPass, rules, maxSlots ->
+                onCreateTournament(hostName, title, game, mode, map, schedule, customTime, entry, prize, roomPass, rules, maxSlots) { res ->
+                    res.onSuccess {
+                        showCreateTournamentDialog = false
+                        onFeedback("Tournament \"$title\" published by $hostName!")
+                    }.onFailure { err ->
+                        onFeedback(err.localizedMessage ?: "Failed to publish tournament")
+                    }
+                }
+            }
+        )
+    }
+
     AnimatedVisibility(visible = showLogMatchDialog) {
         LogMatchDialog(
             onDismiss = { showLogMatchDialog = false },
@@ -263,6 +364,189 @@ fun ScrimsScreen(
             }
         )
     }
+}
+
+@Composable
+private fun CreateTournamentDialog(
+    defaultHostName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (
+        organizerName: String,
+        title: String,
+        game: String,
+        mode: String,
+        mapName: String,
+        scheduleLabel: String,
+        customTimeLabel: String,
+        entryFee: String,
+        prizeLabel: String,
+        roomIdAndPass: String,
+        rulesDetails: String,
+        maxSlots: Int
+    ) -> Unit
+) {
+    var hostName by remember(defaultHostName) { mutableStateOf(defaultHostName) }
+    var game by remember { mutableStateOf("Free Fire") }
+    var title by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf("Clash Squad 4v4") }
+    var mapName by remember { mutableStateOf("Bermuda") }
+    var entryFee by remember { mutableStateOf("FREE") }
+    var scheduleLabel by remember { mutableStateOf("Today • 8:00 PM IST") }
+    var customTimeLabel by remember { mutableStateOf("Custom Room opens 7:45 PM • Match 8:00 PM") }
+    var prizeLabel by remember { mutableStateOf("Free Redeem Code + MVP Crown") }
+    var roomIdAndPass by remember { mutableStateOf("") }
+    var rulesDetails by remember { mutableStateOf("No Emulator • Fair Play • Winner send screenshot") }
+    var maxSlotsText by remember { mutableStateOf("16") }
+
+    val games = listOf("Free Fire", "BGMI", "CODM", "Valorant")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("HOST FREE TOURNAMENT", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(games) { g ->
+                        FilterChip(
+                            selected = game == g,
+                            onClick = {
+                                game = g
+                                when (g) {
+                                    "Free Fire" -> { mode = "Clash Squad 4v4"; mapName = "Bermuda" }
+                                    "BGMI" -> { mode = "Squad TPP"; mapName = "Erangel" }
+                                    "CODM" -> { mode = "5v5 SnD"; mapName = "Standoff" }
+                                    "Valorant" -> { mode = "5v5 Custom"; mapName = "Ascent" }
+                                }
+                            },
+                            label = { Text(g) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = hostName,
+                    onValueChange = { hostName = it },
+                    label = { Text("Your Name / Host Name (आपका नाम)") },
+                    placeholder = { Text("Enter your name") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("create_tournament_host_name_input")
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Tournament Title") },
+                    placeholder = { Text("e.g. Free Fire Bermuda Free Custom") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("create_tournament_title_input")
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = mode,
+                        onValueChange = { mode = it },
+                        label = { Text("Mode") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = mapName,
+                        onValueChange = { mapName = it },
+                        label = { Text("Map") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = entryFee,
+                        onValueChange = { entryFee = it },
+                        label = { Text("Entry Fee") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = maxSlotsText,
+                        onValueChange = { maxSlotsText = it.filter { c -> c.isDigit() } },
+                        label = { Text("Max Slots") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = scheduleLabel,
+                    onValueChange = { scheduleLabel = it },
+                    label = { Text("Match Date & Start Time") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = customTimeLabel,
+                    onValueChange = { customTimeLabel = it },
+                    label = { Text("Custom Room Timing Details") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("create_tournament_custom_time_input")
+                )
+                OutlinedTextField(
+                    value = prizeLabel,
+                    onValueChange = { prizeLabel = it },
+                    label = { Text("Prize / Reward") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = roomIdAndPass,
+                    onValueChange = { roomIdAndPass = it },
+                    label = { Text("Custom Room ID & Password (Shown on Join)") },
+                    placeholder = { Text("e.g. ID: 451290 • Pass: 113") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = rulesDetails,
+                    onValueChange = { rulesDetails = it },
+                    label = { Text("Full Tournament Rules & Details") },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm(
+                        hostName.trim(),
+                        title,
+                        game,
+                        mode,
+                        mapName,
+                        scheduleLabel,
+                        customTimeLabel,
+                        entryFee.ifBlank { "FREE" },
+                        prizeLabel,
+                        roomIdAndPass,
+                        rulesDetails,
+                        (maxSlotsText.toIntOrNull() ?: 16).coerceIn(2, 100)
+                    )
+                },
+                enabled = hostName.isNotBlank() && title.isNotBlank() && customTimeLabel.isNotBlank(),
+                modifier = Modifier.testTag("confirm_create_tournament_button")
+            ) {
+                Text("PUBLISH TOURNAMENT")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable
@@ -335,10 +619,7 @@ private fun MatchLogCard(
                     ),
                     color = MaterialTheme.colorScheme.primary
                 )
-                Text(
-                    text = "•",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(text = "•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     text = "${match.damage} DMG",
                     style = MaterialTheme.typography.labelLarge.copy(
@@ -377,17 +658,15 @@ private fun ScrimRegistrationDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
-            Text(
-                text = "JOIN ${scrim.title.uppercase()}",
-                style = MaterialTheme.typography.titleLarge
-            )
+            Text(text = "JOIN ${scrim.title.uppercase()}", style = MaterialTheme.typography.titleLarge)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = ign,
                     onValueChange = { ign = it },
-                    label = { Text("In-Game Name (IGN)") },
+                    label = { Text("Your Name / In-Game Name (अपना नाम / IGN)") },
+                    placeholder = { Text("Enter your name / IGN") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -428,9 +707,7 @@ private fun ScrimRegistrationDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
@@ -453,9 +730,7 @@ private fun LogMatchDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = {
-            Text("LOG MATCH RESULT", style = MaterialTheme.typography.titleLarge)
-        },
+        title = { Text("LOG MATCH RESULT", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -539,9 +814,7 @@ private fun LogMatchDialog(
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+            OutlinedButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

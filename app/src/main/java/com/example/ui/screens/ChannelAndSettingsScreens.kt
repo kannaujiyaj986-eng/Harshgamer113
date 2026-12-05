@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -26,11 +29,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,6 +49,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -353,6 +364,7 @@ fun MyChannelScreen(
 @Composable
 fun SettingsScreen(
     uiState: HarshgamerUiState,
+    onToggleDarkTheme: (Boolean) -> Unit,
     onToggleRememberLogin: (Boolean) -> Unit,
     onChangePassword: (current: String, next: String, onDone: (Result<String>) -> Unit) -> Unit,
     onCloudSaved: (String) -> Unit,
@@ -397,12 +409,95 @@ fun SettingsScreen(
                     )
                 }
                 Column {
-                    Text("SETTINGS", style = MaterialTheme.typography.headlineMedium)
+                    Text("APP SETTINGS", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        text = "Session, Cloud Storage & Account Security",
+                        text = "App Color (White / Black), Session & Cloud Storage",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_theme_card"),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text("App Color Theme", style = MaterialTheme.typography.titleMedium)
+                        }
+                        CyberStatusBadge(
+                            label = if (uiState.isDarkTheme) "BLACK MODE" else "WHITE MODE",
+                            accentColor = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Text(
+                        text = "Switch between White (Light) and Black (Dark) appearance across the whole app.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_theme_switcher")
+                    ) {
+                        SegmentedButton(
+                            selected = !uiState.isDarkTheme,
+                            onClick = { onToggleDarkTheme(false) },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Filled.LightMode,
+                                    contentDescription = "White theme",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("theme_white_button")
+                        ) {
+                            Text("White", style = MaterialTheme.typography.labelLarge)
+                        }
+                        SegmentedButton(
+                            selected = uiState.isDarkTheme,
+                            onClick = { onToggleDarkTheme(true) },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Filled.DarkMode,
+                                    contentDescription = "Black theme",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("theme_black_button")
+                        ) {
+                            Text("Black", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
             }
         }
@@ -491,6 +586,51 @@ fun SettingsScreen(
                             .testTag("settings_save_cloud_button")
                     ) {
                         Text("SAVE CLOUD CONFIG", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Filled.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                        Text("App Media Vault & TeraBox 1 TB", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(
+                        text = "Instant Device Vault Used: ${Formatter.formatShortFileSize(context, uiState.localStorageBytes)} (videos, thumbnails & avatars)",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                    Text(
+                        text = "For large gameplay recordings, upload to TeraBox's 1 TB free cloud plan and paste your share link in Videos -> Upload.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.terabox.com")))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_open_terabox_button")
+                    ) {
+                        Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("OPEN TERABOX 1 TB FREE CLOUD", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }

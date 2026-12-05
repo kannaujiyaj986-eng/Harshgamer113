@@ -18,9 +18,11 @@ import androidx.room.RoomDatabase
         ReportedMessageEntity::class,
         BlockedUserEntity::class,
         HelpQuestionEntity::class,
-        AiPromptLogEntity::class
+        AiPromptLogEntity::class,
+        RedeemRequestEntity::class,
+        RedeemGiveawayEntity::class
     ],
-    version = 5,
+    version = 7,
     exportSchema = false
 )
 abstract class HarshgamerDatabase : RoomDatabase() {

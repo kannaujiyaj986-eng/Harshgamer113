@@ -6,6 +6,12 @@
     <string name="nav_squad">Squad</string>
 
     <string name="creator_handle">Harshgamer113</string>
+    <string name="app_slogan">Play Fearless. Rule the Arena.</string>
+    <string name="auth_welcome_back">Welcome Back</string>
+    <string name="auth_create_new_account">Create New Account</string>
+    <string name="auth_login_action">LOGIN</string>
+    <string name="auth_signup_action">SIGN UP</string>
+    <string name="cd_app_logo">Harshgamer113 professional esports logo</string>
     <string name="creator_tagline">Pro Esports Creator • 4-Finger Gyro</string>
     <string name="creator_uid_label">Creator UID</string>
     <string name="creator_uid_value">HG113-IND-7749</string>

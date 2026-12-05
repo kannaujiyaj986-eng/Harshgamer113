@@ -51,11 +51,19 @@ import com.example.ui.components.CyberStatusBadge
 import com.example.ui.components.EmptyCyberState
 import com.example.ui.theme.HgRed
 
-private val AI_CATEGORIES = listOf("Video Titles", "Training Drill", "Thumbnail Hook", "Squad Strategy")
+private val AI_CATEGORIES = listOf(
+    "Ask Anything",
+    "Video Script",
+    "Video Titles",
+    "Training Drill",
+    "Thumbnail Hook",
+    "Squad Strategy"
+)
 private val QUICK_PROMPTS = listOf(
-    "BGMI 1v4 Erangel clutch montage",
-    "4-Finger gyro recoil warmup",
-    "Free Fire Desert Eagle one-tap guide"
+    "Free Fire headshot video script & tags",
+    "BGMI 1v4 clutch title & description",
+    "YouTube Shorts viral hone ke tips",
+    "Tournament jeetne ki best strategy"
 )
 
 @Composable
@@ -80,7 +88,7 @@ fun AiTab(
         item {
             CyberSectionHeader(
                 title = "Harshgamer113 AI Studio",
-                subtitle = "Creator titles, drills, thumbnail hooks & squad strategy"
+                subtitle = "Ask anything for your videos, scripts, titles & strategy"
             )
         }
 
@@ -146,7 +154,7 @@ fun AiTab(
                     OutlinedTextField(
                         value = prompt,
                         onValueChange = { prompt = it; errorText = null },
-                        label = { Text("Describe your video, drill, or match plan") },
+                        label = { Text("Ask anything about your video, script, or gaming...") },
                         maxLines = 3,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -195,7 +203,7 @@ fun AiTab(
                         } else {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("GENERATE SAMPLE IDEAS", style = MaterialTheme.typography.labelLarge)
+                            Text("ASK AI / GENERATE (SAMPLE)", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

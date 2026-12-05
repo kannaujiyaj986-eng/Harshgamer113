@@ -30,6 +30,9 @@ class AuthRepository(
     private val _rememberLogin = MutableStateFlow(prefs.getBoolean(KEY_REMEMBER, true))
     val rememberLogin: StateFlow<Boolean> = _rememberLogin.asStateFlow()
 
+    private val _isDarkTheme = MutableStateFlow(prefs.getBoolean(KEY_DARK_THEME, true))
+    val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
+
     val isLoggedIn: Boolean
         get() = _currentUser.value != null
 
@@ -69,6 +72,11 @@ class AuthRepository(
                 .remove(KEY_USERNAME)
                 .apply()
         }
+    }
+
+    fun setDarkTheme(dark: Boolean) {
+        _isDarkTheme.value = dark
+        prefs.edit().putBoolean(KEY_DARK_THEME, dark).apply()
     }
 
     private fun generateSaltHex(): String {
@@ -269,5 +277,6 @@ class AuthRepository(
         private const val KEY_NAME = "session_name"
         private const val KEY_USERNAME = "session_username"
         private const val KEY_REMEMBER = "remember_login"
+        private const val KEY_DARK_THEME = "app_dark_theme"
     }
 }

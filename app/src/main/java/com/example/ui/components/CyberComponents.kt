@@ -328,12 +328,15 @@ private fun SensMiniPill(
 @Composable
 fun ScrimCard(
     scrim: ScrimEntity,
+    canManage: Boolean = false,
     onJoinClick: (ScrimEntity) -> Unit,
     onLeaveClick: (ScrimEntity) -> Unit,
+    onDeleteClick: ((ScrimEntity) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val progress = (scrim.filledSlots.toFloat() / scrim.maxSlots.coerceAtLeast(1)).coerceIn(0f, 1f)
     val isFull = scrim.filledSlots >= scrim.maxSlots && !scrim.isRegistered
+    val isFree = scrim.entryFee.equals("FREE", ignoreCase = true)
 
     Card(
         modifier = modifier
@@ -349,29 +352,52 @@ fun ScrimCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     CyberStatusBadge(
                         label = scrim.game.uppercase(),
                         accentColor = MaterialTheme.colorScheme.primary
+                    )
+                    CyberStatusBadge(
+                        label = scrim.entryFee.ifBlank { "FREE" }.uppercase(),
+                        accentColor = if (isFree) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary
                     )
                     CyberStatusBadge(
                         label = scrim.mode,
                         accentColor = MaterialTheme.colorScheme.secondary
                     )
                 }
-                if (scrim.isRegistered) {
-                    CyberStatusBadge(
-                        label = "JOINED",
-                        accentColor = MaterialTheme.colorScheme.tertiary,
-                        icon = Icons.Filled.CheckCircle
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (scrim.isRegistered) {
+                        CyberStatusBadge(
+                            label = "JOINED",
+                            accentColor = MaterialTheme.colorScheme.tertiary,
+                            icon = Icons.Filled.CheckCircle
+                        )
+                    }
+                    if (canManage && onDeleteClick != null) {
+                        IconButton(
+                            onClick = { onDeleteClick(scrim) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("delete_scrim_${scrim.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DeleteOutline,
+                                contentDescription = "Delete tournament",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
                 }
             }
 
@@ -386,11 +412,39 @@ fun ScrimCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (scrim.customTimeLabel.isNotBlank()) {
+                    Text(
+                        text = "Custom Timing: ${scrim.customTimeLabel}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
                 Text(
-                    text = "Reward: ${scrim.prizeLabel}",
+                    text = "Reward: ${scrim.prizeLabel} • Host: ${scrim.organizerName}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (scrim.rulesDetails.isNotBlank()) {
+                    Text(
+                        text = "Rules: ${scrim.rulesDetails}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if ((scrim.isRegistered || canManage) && scrim.roomIdAndPass.isNotBlank()) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            text = "Room ID / Pass: ${scrim.roomIdAndPass}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

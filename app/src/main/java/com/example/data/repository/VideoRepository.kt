@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import com.example.data.local.HarshgamerDao
 import com.example.data.local.VideoItemEntity
@@ -18,6 +19,7 @@ import okio.BufferedSink
 import okio.source
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 data class Video(
     val id: String = "",
@@ -27,6 +29,10 @@ data class Video(
     val videoUrl: String = "",
     val thumbUrl: String = "",
     val views: Long = 0L,
+    val likesCount: Long = 0L,
+    val isLiked: Boolean = false,
+    val isShort: Boolean = false,
+    val storageType: String = "LINK",
     val createdAt: Long = 0L,
     val duration: String = "HD",
     val viewsLabel: String = "0 views",
@@ -45,12 +51,59 @@ class VideoRepository(
         list.map { it.toDomain() }
     }
 
+    fun detectStorageType(
+        url: String,
+        wasCloudinary: Boolean = false,
+        isLocal: Boolean = false
+    ): String {
+        if (wasCloudinary) return "CLOUDINARY"
+        if (isLocal || url.startsWith("file://") || url.startsWith("content://")) return "LOCAL"
+        val lower = url.lowercase(Locale.US)
+        return when {
+            lower.contains("terabox") || lower.contains("1024terabox") || lower.contains("nephobox") -> "TERABOX"
+            lower.contains("res.cloudinary.com") -> "CLOUDINARY"
+            lower.contains("youtube.com") || lower.contains("youtu.be") -> "YOUTUBE"
+            else -> "LINK"
+        }
+    }
+
+    fun getLocalMediaBytesUsed(ctx: Context): Long {
+        val folders = listOf("videos", "thumbs", "avatars", "covers")
+        return folders.sumOf { folder ->
+            val dir = File(ctx.filesDir, folder)
+            if (dir.exists()) {
+                dir.listFiles()?.sumOf { it.length() } ?: 0L
+            } else 0L
+        }
+    }
+
+    fun extractVideoDuration(ctx: Context, uri: Uri): String {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(ctx, uri)
+            val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                ?: return "HD"
+            val totalSeconds = (ms / 1000L).coerceAtLeast(1L)
+            val mins = totalSeconds / 60L
+            val secs = totalSeconds % 60L
+            String.format(Locale.US, "%02d:%02d", mins, secs)
+        } catch (_: Exception) {
+            "HD"
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     suspend fun persistPickedMediaLocally(
         ctx: Context,
         uri: Uri,
         folderName: String,
         expectedKind: String,
-        maxBytes: Long
+        maxBytes: Long,
+        onProgress: (Int) -> Unit = {}
     ): String = withContext(Dispatchers.IO) {
         val resolver = ctx.contentResolver
         val size = resolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
@@ -64,6 +117,7 @@ class VideoRepository(
         }
         val ext = when {
             mime.contains("mp4") -> "mp4"
+            mime.contains("webm") -> "webm"
             mime.contains("png") -> "png"
             mime.contains("webp") -> "webp"
             expectedKind == "video" -> "mp4"
@@ -71,11 +125,22 @@ class VideoRepository(
         }
         val dir = File(ctx.filesDir, folderName).apply { mkdirs() }
         val dest = File(dir, "${expectedKind}_${System.currentTimeMillis()}.$ext")
+        val buffer = ByteArray(16 * 1024)
+        var copied = 0L
         resolver.openInputStream(uri)?.use { input ->
             dest.outputStream().use { output ->
-                input.copyTo(output)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    output.write(buffer, 0, read)
+                    copied += read
+                    if (size > 0) {
+                        onProgress(((copied * 100L) / size).toInt().coerceIn(0, 100))
+                    }
+                }
             }
         } ?: throw IllegalStateException("Unable to read selected file.")
+        onProgress(100)
         Uri.fromFile(dest).toString()
     }
 
@@ -90,18 +155,18 @@ class VideoRepository(
         val cleanPreset = uploadPreset.trim().ifBlank { defaultPreset }
         if (cleanCloud.isBlank() || cleanCloud == "YOUR_CLOUD_NAME") {
             throw IllegalArgumentException(
-                "Cloud storage not configured. Set your Cloudinary Cloud Name in Settings (or above) to upload files to cloud."
+                "Cloudinary Cloud Name not configured. Enter it in Settings or switch upload mode to App Storage."
             )
         }
 
         val resolver = ctx.contentResolver
         val size = resolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: -1L
         if (size > 100L * 1024 * 1024) {
-            throw IllegalArgumentException("Video must be under 100MB")
+            throw IllegalArgumentException("Video must be under 100MB for Cloudinary upload.")
         }
         val mime = resolver.getType(uri) ?: "video/mp4"
         if (!mime.startsWith("video/") && !mime.startsWith("image/")) {
-            throw IllegalArgumentException("Only video (MP4) or image files are allowed")
+            throw IllegalArgumentException("Only video (MP4) or image files are allowed.")
         }
 
         val fileBody = object : RequestBody() {
@@ -155,7 +220,9 @@ class VideoRepository(
         thumbUrl: String,
         uploadedBy: String = "Harshgamer113",
         ownerEmail: String = "squad113@harshgamer.app",
-        duration: String = "HD"
+        duration: String = "HD",
+        isShort: Boolean = category.equals("Shorts", ignoreCase = true),
+        storageType: String = detectStorageType(videoUrl)
     ) {
         val cleanTitle = title.trim()
         val cleanUrl = videoUrl.trim()
@@ -165,12 +232,16 @@ class VideoRepository(
         dao.insertVideo(
             VideoItemEntity(
                 title = cleanTitle,
-                category = category.trim().ifBlank { "Montages" },
-                duration = duration.ifBlank { "HD" },
+                category = if (isShort) "Shorts" else category.trim().ifBlank { "Montages" },
+                duration = duration.ifBlank { if (isShort) "00:45" else "HD" },
                 viewsLabel = "0 views",
                 youtubeUrl = cleanUrl,
                 thumbUrl = thumbUrl.trim(),
                 viewsCount = 0L,
+                likesCount = 0L,
+                isLiked = false,
+                isShort = isShort,
+                storageType = storageType,
                 uploadedBy = uploadedBy.trim().ifBlank { "Harshgamer113" },
                 ownerEmail = ownerEmail.trim().lowercase().ifBlank { "squad113@harshgamer.app" },
                 description = desc.trim().take(600),
@@ -201,11 +272,13 @@ class VideoRepository(
         if (cleanTitle.isBlank()) {
             return Result.failure(IllegalArgumentException("Video title cannot be empty."))
         }
+        val cleanCategory = category.trim().ifBlank { existing.category }
         dao.updateVideo(
             existing.copy(
                 title = cleanTitle.take(120),
                 description = desc.trim().take(600),
-                category = category.trim().ifBlank { existing.category },
+                category = cleanCategory,
+                isShort = cleanCategory.equals("Shorts", ignoreCase = true) || existing.isShort,
                 thumbUrl = thumbUrl.trim()
             )
         )
@@ -239,6 +312,14 @@ class VideoRepository(
         dao.updateVideo(existing.copy(isSaved = !existing.isSaved))
     }
 
+    suspend fun toggleLiked(video: Video) {
+        val numericId = video.id.toLongOrNull() ?: return
+        val existing = dao.getVideoById(numericId) ?: return
+        val nextLiked = !existing.isLiked
+        val nextCount = if (nextLiked) existing.likesCount + 1L else (existing.likesCount - 1L).coerceAtLeast(0L)
+        dao.updateVideo(existing.copy(isLiked = nextLiked, likesCount = nextCount))
+    }
+
     suspend fun incrementViews(id: String) {
         val numericId = id.toLongOrNull() ?: return
         dao.incrementVideoViews(numericId)
@@ -251,7 +332,7 @@ class VideoRepository(
 
     private fun VideoItemEntity.toDomain(): Video {
         val computedViewsLabel = if (viewsCount > 0L) {
-            "$viewsCount views"
+            formatViewsCompact(viewsCount)
         } else {
             viewsLabel
         }
@@ -263,6 +344,10 @@ class VideoRepository(
             videoUrl = youtubeUrl,
             thumbUrl = thumbUrl,
             views = viewsCount,
+            likesCount = likesCount,
+            isLiked = isLiked,
+            isShort = isShort || category.equals("Shorts", ignoreCase = true),
+            storageType = storageType,
             createdAt = publishedAt,
             duration = duration,
             viewsLabel = computedViewsLabel,
@@ -270,5 +355,13 @@ class VideoRepository(
             uploadedBy = uploadedBy,
             ownerEmail = ownerEmail
         )
+    }
+
+    private fun formatViewsCompact(count: Long): String {
+        return when {
+            count >= 1_000_000L -> String.format(Locale.US, "%.1fM views", count / 1_000_000.0)
+            count >= 1_000L -> String.format(Locale.US, "%.1fK views", count / 1_000.0)
+            else -> "$count views"
+        }
     }
 }

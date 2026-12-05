@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.QuestionAnswer
@@ -55,12 +56,12 @@ private val HELP_FAQS = listOf(
         "Open Home -> Loadouts, tap the copy icon on any preset card, and paste the share code directly inside your game's sensitivity settings."
     ),
     FaqItem(
-        "How do custom Scrims & Match Logs work?",
-        "Go to Home -> Scrims to reserve your squad slot with your IGN and role, or switch to Match Tracker to log kills, rank, and damage."
+        "How do free Tournaments & Custom Rooms work?",
+        "Tap the center Tournaments tab to join Free Fire / BGMI rooms with your Name & IGN, or host your own tournament with custom room timings."
     ),
     FaqItem(
-        "How do I upload videos in the Videos tab?",
-        "Enable Creator Admin tools in the Videos header, tap Upload Video, choose a video via Photo Picker (<= 100MB) with your Cloudinary Cloud Name, or paste a direct URL."
+        "How do I upload videos & @harshgamer-113 Shorts?",
+        "Open the Videos tab to browse 10+ @harshgamer-113 Shorts or upload your own video via App Vault, Cloudinary, or TeraBox link."
     ),
     FaqItem(
         "Why does AI Studio show sample placeholder responses?",
@@ -72,7 +73,8 @@ private val HELP_FAQS = listOf(
 fun HelpScreen(
     myQuestions: List<HelpQuestionEntity>,
     onAskQuestion: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenTournaments: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -209,6 +211,55 @@ fun HelpScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (onOpenTournaments != null) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("help_middle_tournaments_card"),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CyberStatusBadge(
+                            label = "TOURNAMENT HUB",
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            icon = Icons.Filled.EmojiEvents
+                        )
+                        Text(
+                            text = "TOURNAMENTS & CUSTOM ROOMS",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Join Free Fire & BGMI free custom tournaments with your Name or host your own match lobby.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = onOpenTournaments,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("help_open_tournaments_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(Icons.Filled.EmojiEvents, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("OPEN TOURNAMENTS HUB", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

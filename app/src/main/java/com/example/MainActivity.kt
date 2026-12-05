@@ -30,11 +30,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Home
@@ -43,7 +47,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -72,6 +76,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +94,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -100,7 +106,6 @@ import com.example.data.repository.Video
 import com.example.ui.HarshgamerUiState
 import com.example.ui.HarshgamerViewModel
 import com.example.ui.components.CyberStatusBadge
-import com.example.ui.navigation.ROUTE_FORGOT
 import com.example.ui.navigation.ROUTE_LOGIN
 import com.example.ui.navigation.ROUTE_MAIN
 import com.example.ui.navigation.ROUTE_SIGNUP
@@ -108,11 +113,11 @@ import com.example.ui.screens.AiTab
 import com.example.ui.screens.ArenaScreen
 import com.example.ui.screens.ChatTab
 import com.example.ui.screens.EditVideoDialog
-import com.example.ui.screens.ForgotScreen
 import com.example.ui.screens.HelpScreen
 import com.example.ui.screens.LoadoutsScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.MyChannelScreen
+import com.example.ui.screens.RedeemCodeScreen
 import com.example.ui.screens.ScrimsScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SignupScreen
@@ -133,25 +138,48 @@ private data class MainNavItem(
 private val MAIN_TABS = listOf(
     MainNavItem("Home", Icons.Filled.Home, Icons.Outlined.Home, "tab_home"),
     MainNavItem("Videos", Icons.Filled.PlayArrow, Icons.Outlined.PlayArrow, "tab_videos"),
-    MainNavItem("Chats", Icons.Filled.Email, Icons.Outlined.Email, "tab_chats"),
+    MainNavItem("Tournaments", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents, "tab_tournaments"),
     MainNavItem("AI Studio", Icons.Filled.Star, Icons.Outlined.Star, "tab_ai_studio"),
     MainNavItem("Profile", Icons.Filled.Person, Icons.Outlined.Person, "tab_profile")
 )
 
+private enum class OverlayRoute {
+    NONE, CHATS, HELP
+}
+
 private enum class ProfileSubRoute {
-    NONE, SQUAD, CHANNEL, SETTINGS, HELP
+    NONE, SQUAD, CHANNEL, SETTINGS, HELP, REDEEM_USER, REDEEM_CREATOR
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        )
+        enableEdgeToEdge()
         setContent {
-            Harshgamer113Theme(darkTheme = true) {
-                AppNav()
+            val viewModel: HarshgamerViewModel = viewModel()
+            val isDarkTheme by viewModel.authRepository.isDarkTheme.collectAsStateWithLifecycle()
+            SideEffect {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    },
+                    navigationBarStyle = if (isDarkTheme) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    }
+                )
+            }
+            Harshgamer113Theme(darkTheme = isDarkTheme) {
+                AppNav(viewModel = viewModel)
             }
         }
     }
@@ -178,8 +206,7 @@ fun AppNav(
                             popUpTo(ROUTE_LOGIN) { inclusive = true }
                         }
                     },
-                    onSignup = { nav.navigate(ROUTE_SIGNUP) },
-                    onForgot = { nav.navigate(ROUTE_FORGOT) }
+                    onSignup = { nav.navigate(ROUTE_SIGNUP) }
                 )
             }
             composable(ROUTE_SIGNUP) {
@@ -190,12 +217,6 @@ fun AppNav(
                             popUpTo(ROUTE_LOGIN) { inclusive = true }
                         }
                     },
-                    onBack = { nav.popBackStack() }
-                )
-            }
-            composable(ROUTE_FORGOT) {
-                ForgotScreen(
-                    repo = repo,
                     onBack = { nav.popBackStack() }
                 )
             }
@@ -223,6 +244,7 @@ fun MainScreen(
     var tab by remember { mutableIntStateOf(0) }
     var openUploadFromShortcut by remember { mutableStateOf(false) }
     var profileSubRoute by remember { mutableStateOf(ProfileSubRoute.NONE) }
+    var activeOverlay by remember { mutableStateOf(OverlayRoute.NONE) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -255,6 +277,102 @@ fun MainScreen(
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.statusBars,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            topBar = {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_logo_harshgamer),
+                                contentDescription = stringResource(R.string.cd_app_logo),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
+                            Text(
+                                text = "HARSHGAMER113",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    activeOverlay = if (activeOverlay == OverlayRoute.CHATS) {
+                                        OverlayRoute.NONE
+                                    } else {
+                                        OverlayRoute.CHATS
+                                    }
+                                },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("topbar_chats_button"),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (activeOverlay == OverlayRoute.CHATS) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outline
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Email,
+                                    contentDescription = "Squad Chats",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Chats", style = MaterialTheme.typography.labelLarge)
+                            }
+                            Button(
+                                onClick = {
+                                    activeOverlay = if (activeOverlay == OverlayRoute.HELP) {
+                                        OverlayRoute.NONE
+                                    } else {
+                                        OverlayRoute.HELP
+                                    }
+                                },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("topbar_help_button"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (activeOverlay == OverlayRoute.HELP) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        HgRed
+                                    },
+                                    contentColor = if (activeOverlay == OverlayRoute.HELP) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSecondary
+                                    }
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.HelpOutline,
+                                    contentDescription = "Help",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Help", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+            },
             bottomBar = {
                 if (!useRail) {
                     NavigationBar(
@@ -263,10 +381,11 @@ fun MainScreen(
                         modifier = Modifier.testTag("bottom_navigation_bar")
                     ) {
                         MAIN_TABS.forEachIndexed { index, item ->
-                            val selected = tab == index
+                            val selected = tab == index && activeOverlay == OverlayRoute.NONE
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = {
+                                    activeOverlay = OverlayRoute.NONE
                                     tab = index
                                     if (index == 4) profileSubRoute = ProfileSubRoute.NONE
                                 },
@@ -312,10 +431,11 @@ fun MainScreen(
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
                         MAIN_TABS.forEachIndexed { index, item ->
-                            val selected = tab == index
+                            val selected = tab == index && activeOverlay == OverlayRoute.NONE
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = {
+                                    activeOverlay = OverlayRoute.NONE
                                     tab = index
                                     if (index == 4) profileSubRoute = ProfileSubRoute.NONE
                                 },
@@ -349,125 +469,206 @@ fun MainScreen(
                             .fillMaxSize()
                             .widthIn(max = 840.dp)
                     ) {
-                        when (tab) {
-                            0 -> HomeTab(
-                                uiState = uiState,
-                                viewModel = viewModel,
-                                onCopyText = { text, msg ->
-                                    clipboardManager.setText(AnnotatedString(text))
-                                    showFeedback(msg)
-                                },
-                                uidCopiedMsg = uidCopiedMsg,
-                                onFeedback = ::showFeedback,
-                                onNavigateToUpload = {
-                                    openUploadFromShortcut = true
-                                    tab = 1
-                                },
-                                onNavigateToChannel = {
-                                    profileSubRoute = ProfileSubRoute.CHANNEL
-                                    tab = 4
-                                },
-                                onNavigateToProfile = {
-                                    profileSubRoute = ProfileSubRoute.SQUAD
-                                    tab = 4
-                                },
-                                onNavigateToSettings = {
-                                    profileSubRoute = ProfileSubRoute.SETTINGS
-                                    tab = 4
-                                }
-                            )
-                            1 -> VideosTab(
-                                uiState = uiState,
-                                onSelectCategory = viewModel::setVideoCategoryFilter,
-                                onSearchQueryChange = viewModel::setVideoSearchQuery,
-                                onToggleSave = { video ->
-                                    viewModel.toggleVideoSaved(video)
-                                    showFeedback(if (video.isSaved) "Removed from Saved" else "Video bookmarked")
-                                },
-                                onToggleAdminMode = {
-                                    viewModel.toggleAdminMode()
-                                    showFeedback(if (uiState.isAdmin) "Admin tools hidden" else "Creator Admin tools enabled")
-                                },
-                                onWatchVideo = { video ->
-                                    viewModel.incrementVideoViews(video.id)
-                                },
-                                onShareVideo = ::shareVideo,
-                                onEditVideo = { id, title, desc, cat, thumbUrl, onDone ->
-                                    viewModel.editVideoDetails(id, title, desc, cat, thumbUrl) { res ->
-                                        res.onSuccess { showFeedback("Video updated") }
-                                            .onFailure { showFeedback(it.localizedMessage ?: "Edit failed") }
-                                        onDone(res)
-                                    }
-                                },
-                                onDeleteVideo = { id ->
-                                    viewModel.deleteVideo(id) { res ->
-                                        res.onSuccess { showFeedback("Video deleted") }
-                                            .onFailure { showFeedback(it.localizedMessage ?: "Delete denied") }
-                                    }
-                                },
-                                onUploadVideo = { title, desc, cat, vUri, tUri, vUrl, tUrl, cloud, preset, onDone ->
-                                    viewModel.uploadAndSaveVideo(
-                                        title = title,
-                                        desc = desc,
-                                        category = cat,
-                                        videoUri = vUri,
-                                        thumbUri = tUri,
-                                        directVideoUrl = vUrl,
-                                        directThumbUrl = tUrl,
-                                        cloudName = cloud,
-                                        uploadPreset = preset,
-                                        onSuccess = {
-                                            onDone()
-                                            showFeedback("Video published to Harshgamer113")
+                        when (activeOverlay) {
+                            OverlayRoute.CHATS -> {
+                                BackHandler { activeOverlay = OverlayRoute.NONE }
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(
+                                            onClick = { activeOverlay = OverlayRoute.NONE },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("chats_back_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                                contentDescription = "Back"
+                                            )
                                         }
+                                        Text("Squad Chats", style = MaterialTheme.typography.titleMedium)
+                                    }
+                                    ChatTab(
+                                        uiState = uiState,
+                                        onSelectRoom = viewModel::setChatRoom,
+                                        onSendMessage = viewModel::sendChatMessage,
+                                        onReportMessage = { msg, reason ->
+                                            viewModel.reportChatMessage(msg, reason)
+                                            showFeedback("Report submitted for review")
+                                        },
+                                        onBlockUser = { uid, name ->
+                                            viewModel.blockChatUser(uid, name)
+                                            showFeedback("Blocked $name")
+                                        },
+                                        onUnblockUser = { uid ->
+                                            viewModel.unblockChatUser(uid)
+                                            showFeedback("User unblocked")
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
-                                },
-                                onClearUploadError = viewModel::clearVideoUploadError,
-                                openUploadInitially = openUploadFromShortcut,
-                                onConsumeOpenUpload = { openUploadFromShortcut = false }
-                            )
-                            2 -> ChatTab(
-                                uiState = uiState,
-                                onSelectRoom = viewModel::setChatRoom,
-                                onSendMessage = viewModel::sendChatMessage,
-                                onReportMessage = { msg, reason ->
-                                    viewModel.reportChatMessage(msg, reason)
-                                    showFeedback("Report submitted for review")
-                                },
-                                onBlockUser = { uid, name ->
-                                    viewModel.blockChatUser(uid, name)
-                                    showFeedback("Blocked $name")
-                                },
-                                onUnblockUser = { uid ->
-                                    viewModel.unblockChatUser(uid)
-                                    showFeedback("User unblocked")
                                 }
-                            )
-                            3 -> AiTab(
-                                uiState = uiState,
-                                onGenerate = viewModel::generateAiIdeas,
-                                onCopyResponse = { response ->
-                                    clipboardManager.setText(AnnotatedString(response))
-                                    showFeedback("AI ideas copied to clipboard")
-                                },
-                                onDeleteLog = { id ->
-                                    viewModel.deleteAiLog(id)
-                                    showFeedback("Prompt log removed")
-                                }
-                            )
-                            4 -> ProfileTab(
-                                uiState = uiState,
-                                viewModel = viewModel,
-                                activeSubRoute = profileSubRoute,
-                                onSubRouteChange = { profileSubRoute = it },
-                                onOpenUploadVideo = {
-                                    openUploadFromShortcut = true
-                                    tab = 1
-                                },
-                                onShareVideo = ::shareVideo,
-                                onFeedback = ::showFeedback,
-                                onLogout = onLogout
-                            )
+                            }
+                            OverlayRoute.HELP -> {
+                                HelpScreen(
+                                    myQuestions = uiState.helpQuestions,
+                                    onAskQuestion = { question ->
+                                        viewModel.askHelpQuestion(question)
+                                        showFeedback("Question submitted to Squad 113 Support")
+                                    },
+                                    onBack = { activeOverlay = OverlayRoute.NONE },
+                                    onOpenTournaments = {
+                                        activeOverlay = OverlayRoute.NONE
+                                        tab = 2
+                                    }
+                                )
+                            }
+                            OverlayRoute.NONE -> when (tab) {
+                                0 -> HomeTab(
+                                    uiState = uiState,
+                                    viewModel = viewModel,
+                                    onCopyText = { text, msg ->
+                                        clipboardManager.setText(AnnotatedString(text))
+                                        showFeedback(msg)
+                                    },
+                                    uidCopiedMsg = uidCopiedMsg,
+                                    onFeedback = ::showFeedback,
+                                    onNavigateToUpload = {
+                                        openUploadFromShortcut = true
+                                        tab = 1
+                                    },
+                                    onNavigateToTournaments = { tab = 2 },
+                                    onNavigateToChannel = {
+                                        profileSubRoute = ProfileSubRoute.CHANNEL
+                                        tab = 4
+                                    },
+                                    onNavigateToProfile = {
+                                        profileSubRoute = ProfileSubRoute.SQUAD
+                                        tab = 4
+                                    },
+                                    onNavigateToSettings = {
+                                        profileSubRoute = ProfileSubRoute.SETTINGS
+                                        tab = 4
+                                    },
+                                    onNavigateToRedeem = {
+                                        profileSubRoute = ProfileSubRoute.REDEEM_USER
+                                        tab = 4
+                                    },
+                                    onNavigateToHelp = { activeOverlay = OverlayRoute.HELP },
+                                    onNavigateToChats = { activeOverlay = OverlayRoute.CHATS }
+                                )
+                                1 -> VideosTab(
+                                    uiState = uiState,
+                                    onSelectCategory = viewModel::setVideoCategoryFilter,
+                                    onSearchQueryChange = viewModel::setVideoSearchQuery,
+                                    onToggleSave = { video ->
+                                        viewModel.toggleVideoSaved(video)
+                                        showFeedback(if (video.isSaved) "Removed from Saved" else "Video bookmarked")
+                                    },
+                                    onToggleLike = viewModel::toggleVideoLiked,
+                                    onToggleAdminMode = {
+                                        viewModel.toggleAdminMode()
+                                        showFeedback(if (uiState.isAdmin) "Admin tools hidden" else "Creator Admin tools enabled")
+                                    },
+                                    onWatchVideo = { video ->
+                                        viewModel.incrementVideoViews(video.id)
+                                    },
+                                    onShareVideo = ::shareVideo,
+                                    onEditVideo = { id, title, desc, cat, thumbUrl, onDone ->
+                                        viewModel.editVideoDetails(id, title, desc, cat, thumbUrl) { res ->
+                                            res.onSuccess { showFeedback("Video updated") }
+                                                .onFailure { showFeedback(it.localizedMessage ?: "Edit failed") }
+                                            onDone(res)
+                                        }
+                                    },
+                                    onDeleteVideo = { id ->
+                                        viewModel.deleteVideo(id) { res ->
+                                            res.onSuccess { showFeedback("Video deleted") }
+                                                .onFailure { showFeedback(it.localizedMessage ?: "Delete denied") }
+                                        }
+                                    },
+                                    onUploadVideo = { title, desc, cat, isShort, storageMode, vUri, tUri, vUrl, tUrl, cloud, preset, onDone ->
+                                        viewModel.uploadAndSaveVideo(
+                                            title = title,
+                                            desc = desc,
+                                            category = cat,
+                                            isShort = isShort,
+                                            storageMode = storageMode,
+                                            videoUri = vUri,
+                                            thumbUri = tUri,
+                                            directVideoUrl = vUrl,
+                                            directThumbUrl = tUrl,
+                                            cloudName = cloud,
+                                            uploadPreset = preset,
+                                            onSuccess = {
+                                                onDone()
+                                                showFeedback("Video published to Harshgamer113")
+                                            }
+                                        )
+                                    },
+                                    onClearUploadError = viewModel::clearVideoUploadError,
+                                    openUploadInitially = openUploadFromShortcut,
+                                    onConsumeOpenUpload = { openUploadFromShortcut = false }
+                                )
+                                2 -> ScrimsScreen(
+                                    uiState = uiState,
+                                    onRegisterScrim = { scrim, ign, squad, role ->
+                                        viewModel.registerForScrim(scrim, ign, squad, role)
+                                        showFeedback("Squad locked in for ${scrim.title}")
+                                    },
+                                    onLeaveScrim = { scrim ->
+                                        viewModel.leaveScrim(scrim)
+                                        showFeedback("Slot cancelled for ${scrim.title}")
+                                    },
+                                    onCreateTournament = viewModel::createTournament,
+                                    onDeleteTournament = viewModel::deleteTournament,
+                                    onAddMatchLog = { game, mode, map, kills, placement, damage, notes ->
+                                        viewModel.addMatchLog(game, mode, map, kills, placement, damage, notes)
+                                        showFeedback("Match logged (+$kills kills)")
+                                    },
+                                    onDeleteMatchLog = { id ->
+                                        viewModel.deleteMatchLog(id)
+                                        showFeedback("Match deleted")
+                                    },
+                                    onFeedback = ::showFeedback
+                                )
+                                3 -> AiTab(
+                                    uiState = uiState,
+                                    onGenerate = viewModel::generateAiIdeas,
+                                    onCopyResponse = { response ->
+                                        clipboardManager.setText(AnnotatedString(response))
+                                        showFeedback("AI ideas copied to clipboard")
+                                    },
+                                    onDeleteLog = { id ->
+                                        viewModel.deleteAiLog(id)
+                                        showFeedback("Prompt log removed")
+                                    }
+                                )
+                                4 -> ProfileTab(
+                                    uiState = uiState,
+                                    viewModel = viewModel,
+                                    activeSubRoute = profileSubRoute,
+                                    onSubRouteChange = { profileSubRoute = it },
+                                    onOpenUploadVideo = {
+                                        openUploadFromShortcut = true
+                                        tab = 1
+                                    },
+                                    onOpenTournamentsTab = {
+                                        profileSubRoute = ProfileSubRoute.NONE
+                                        tab = 2
+                                    },
+                                    onCopyCode = { code ->
+                                        clipboardManager.setText(AnnotatedString(code))
+                                        showFeedback("Redeem code copied: $code")
+                                    },
+                                    onShareVideo = ::shareVideo,
+                                    onFeedback = ::showFeedback,
+                                    onLogout = onLogout
+                                )
+                            }
                         }
                     }
                 }
@@ -484,9 +685,13 @@ fun HomeTab(
     uidCopiedMsg: String,
     onFeedback: (String) -> Unit,
     onNavigateToUpload: () -> Unit,
+    onNavigateToTournaments: () -> Unit,
     onNavigateToChannel: () -> Unit,
     onNavigateToProfile: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    onNavigateToRedeem: () -> Unit,
+    onNavigateToHelp: () -> Unit,
+    onNavigateToChats: () -> Unit
 ) {
     var homeSection by remember { mutableIntStateOf(0) }
     if (homeSection != 0) {
@@ -500,14 +705,15 @@ fun HomeTab(
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag("home_section_switcher")
         ) {
-            listOf("Arena", "Loadouts", "Scrims").forEachIndexed { idx, label ->
+            listOf("Arena", "Loadouts", "Tournaments").forEachIndexed { idx, label ->
+                val tagSuffix = if (idx == 2) "scrims" else label.lowercase()
                 SegmentedButton(
                     selected = homeSection == idx,
                     onClick = { homeSection = idx },
                     shape = SegmentedButtonDefaults.itemShape(index = idx, count = 3),
-                    modifier = Modifier.testTag("home_subtab_${label.lowercase()}")
+                    modifier = Modifier.testTag("home_subtab_$tagSuffix")
                 ) {
-                    Text(label, style = MaterialTheme.typography.labelLarge)
+                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
         }
@@ -522,11 +728,14 @@ fun HomeTab(
                     },
                     onToggleFavorite = viewModel::toggleLoadoutFavorite,
                     onNavigateToLoadouts = { homeSection = 1 },
-                    onNavigateToScrims = { homeSection = 2 },
+                    onNavigateToScrims = onNavigateToTournaments,
                     onNavigateToVideosUpload = onNavigateToUpload,
                     onNavigateToChannel = onNavigateToChannel,
                     onNavigateToProfile = onNavigateToProfile,
-                    onNavigateToSettings = onNavigateToSettings
+                    onNavigateToSettings = onNavigateToSettings,
+                    onNavigateToRedeem = onNavigateToRedeem,
+                    onNavigateToHelp = onNavigateToHelp,
+                    onNavigateToChats = onNavigateToChats
                 )
                 1 -> LoadoutsScreen(
                     uiState = uiState,
@@ -555,6 +764,8 @@ fun HomeTab(
                         viewModel.leaveScrim(scrim)
                         onFeedback("Slot cancelled for ${scrim.title}")
                     },
+                    onCreateTournament = viewModel::createTournament,
+                    onDeleteTournament = viewModel::deleteTournament,
                     onAddMatchLog = { game, mode, map, kills, placement, damage, notes ->
                         viewModel.addMatchLog(game, mode, map, kills, placement, damage, notes)
                         onFeedback("Match logged (+$kills kills)")
@@ -562,7 +773,8 @@ fun HomeTab(
                     onDeleteMatchLog = { id ->
                         viewModel.deleteMatchLog(id)
                         onFeedback("Match deleted")
-                    }
+                    },
+                    onFeedback = onFeedback
                 )
             }
         }
@@ -576,6 +788,8 @@ private fun ProfileTab(
     activeSubRoute: ProfileSubRoute,
     onSubRouteChange: (ProfileSubRoute) -> Unit,
     onOpenUploadVideo: () -> Unit,
+    onOpenTournamentsTab: () -> Unit,
+    onCopyCode: (String) -> Unit,
     onShareVideo: (Video) -> Unit,
     onFeedback: (String) -> Unit,
     onLogout: () -> Unit
@@ -584,6 +798,26 @@ private fun ProfileTab(
     var channelEditingVideo by remember { mutableStateOf<Video?>(null) }
 
     when (activeSubRoute) {
+        ProfileSubRoute.REDEEM_USER, ProfileSubRoute.REDEEM_CREATOR -> {
+            RedeemCodeScreen(
+                uiState = uiState,
+                initialCreatorMode = activeSubRoute == ProfileSubRoute.REDEEM_CREATOR,
+                onToggleAdminMode = viewModel::toggleAdminMode,
+                onCheckYouTubeLink = viewModel::checkYouTubeVideoForRedeem,
+                onSubmitRequest = viewModel::submitRedeemRequest,
+                onIssueRedeemCode = viewModel::issueRedeemCode,
+                onRejectRequest = viewModel::rejectRedeemRequest,
+                onDeleteRequest = viewModel::deleteRedeemRequest,
+                onCreateGiveaway = viewModel::createGiveaway,
+                onClaimGiveaway = viewModel::claimGiveaway,
+                onDeleteGiveaway = viewModel::deleteGiveaway,
+                onGenerateCode = viewModel::generateSampleRedeemCode,
+                onCopyCode = onCopyCode,
+                onFeedback = onFeedback,
+                onBack = { onSubRouteChange(ProfileSubRoute.NONE) }
+            )
+            return
+        }
         ProfileSubRoute.HELP -> {
             HelpScreen(
                 myQuestions = uiState.helpQuestions,
@@ -591,7 +825,8 @@ private fun ProfileTab(
                     viewModel.askHelpQuestion(question)
                     onFeedback("Question submitted to Squad 113 Support")
                 },
-                onBack = { onSubRouteChange(ProfileSubRoute.NONE) }
+                onBack = { onSubRouteChange(ProfileSubRoute.NONE) },
+                onOpenTournaments = onOpenTournamentsTab
             )
             return
         }
@@ -614,8 +849,16 @@ private fun ProfileTab(
                 onBack = { onSubRouteChange(ProfileSubRoute.NONE) }
             )
             channelPlayingVideo?.let { active ->
+                val liveActive = uiState.videos.firstOrNull { it.id == active.id } ?: active
                 VideoPlayerDialog(
-                    video = active,
+                    video = liveActive,
+                    upNextVideos = uiState.videos,
+                    onSelectVideo = { next ->
+                        viewModel.incrementVideoViews(next.id)
+                        channelPlayingVideo = next
+                    },
+                    onToggleLike = viewModel::toggleVideoLiked,
+                    onToggleSave = viewModel::toggleVideoSaved,
                     onDismiss = { channelPlayingVideo = null },
                     onShare = onShareVideo
                 )
@@ -641,6 +884,10 @@ private fun ProfileTab(
         ProfileSubRoute.SETTINGS -> {
             SettingsScreen(
                 uiState = uiState,
+                onToggleDarkTheme = { dark ->
+                    viewModel.setDarkTheme(dark)
+                    onFeedback(if (dark) "App color changed to Black" else "App color changed to White")
+                },
                 onToggleRememberLogin = { enabled ->
                     viewModel.setRememberLogin(enabled)
                     onFeedback(if (enabled) "Remember Login enabled" else "Session will not persist on restart")
@@ -812,16 +1059,62 @@ private fun ProfileTab(
         }
 
         OutlinedButton(
+            onClick = { onSubRouteChange(ProfileSubRoute.REDEEM_USER) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("open_redeem_center_button"),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f))
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CardGiftcard,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "REDEEM CODE (1K+ YT VIEWS)",
+                color = MaterialTheme.colorScheme.tertiary,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        Button(
+            onClick = { onSubRouteChange(ProfileSubRoute.REDEEM_CREATOR) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("open_creator_redeem_button"),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        ) {
+            Icon(Icons.Filled.AdminPanelSettings, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            val pendingBadge = if (uiState.isAdmin && uiState.pendingRedeemCount > 0) {
+                " (${uiState.pendingRedeemCount} PENDING)"
+            } else {
+                ""
+            }
+            Text(
+                text = "GIVE REDEEM CODE (CREATOR PANEL)$pendingBadge",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        OutlinedButton(
             onClick = { onSubRouteChange(ProfileSubRoute.SETTINGS) },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
                 .testTag("open_settings_button"),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
         ) {
             Icon(Icons.Filled.Settings, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("SETTINGS & CLOUD STORAGE", style = MaterialTheme.typography.labelLarge)
+            val themeModeTag = if (uiState.isDarkTheme) "BLACK" else "WHITE"
+            Text("APP SETTINGS ($themeModeTag)", style = MaterialTheme.typography.labelLarge)
         }
 
         OutlinedButton(

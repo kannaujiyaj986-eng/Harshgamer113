@@ -92,24 +92,36 @@ class HarshgamerRepository(
             dao.insertScrims(
                 listOf(
                     ScrimEntity(
+                        title = "Free Fire Bermuda Free Custom Cup",
+                        game = "Free Fire",
+                        mode = "Clash Squad 4v4",
+                        mapName = "Bermuda",
+                        scheduleLabel = "Tonight • 7:30 PM IST",
+                        customTimeLabel = "Custom Room Opens 7:15 PM • Match 7:30 PM",
+                        entryFee = "FREE",
+                        prizeLabel = "Free Redeem Code + MVP Crown",
+                        roomIdAndPass = "Room ID posted 15 min before match",
+                        rulesDetails = "No Grenade/Double Vector • Unlimited Gloo Wall • Screenshot winner for Redeem Code",
+                        organizerName = "Harshgamer113",
+                        organizerEmail = "squad113@harshgamer.app",
+                        maxSlots = 16,
+                        filledSlots = 11
+                    ),
+                    ScrimEntity(
                         title = "Harshgamer113 Night Clash",
                         game = "BGMI",
                         mode = "Squad TPP",
                         mapName = "Erangel",
                         scheduleLabel = "Tonight • 9:00 PM IST",
+                        customTimeLabel = "Room Opens 8:45 PM • Start 9:00 PM",
+                        entryFee = "FREE",
                         prizeLabel = "MVP Crown + Showcase",
+                        roomIdAndPass = "Check Lobby Chat 15 min prior",
+                        rulesDetails = "Level 30+ accounts • No emulators • Top 3 squads qualify for Sunday Finals",
+                        organizerName = "Harshgamer113",
+                        organizerEmail = "squad113@harshgamer.app",
                         maxSlots = 25,
                         filledSlots = 19
-                    ),
-                    ScrimEntity(
-                        title = "113 Lone Wolf Headshot Cup",
-                        game = "Free Fire",
-                        mode = "Clash Squad 4v4",
-                        mapName = "Bermuda",
-                        scheduleLabel = "Tomorrow • 7:30 PM IST",
-                        prizeLabel = "Squad Spotlight",
-                        maxSlots = 16,
-                        filledSlots = 11
                     ),
                     ScrimEntity(
                         title = "Cyber Arena SnD Gauntlet",
@@ -117,7 +129,12 @@ class HarshgamerRepository(
                         mode = "5v5 Search & Destroy",
                         mapName = "Standoff",
                         scheduleLabel = "Saturday • 8:00 PM IST",
+                        customTimeLabel = "Lobby Open 7:50 PM IST",
+                        entryFee = "FREE",
                         prizeLabel = "Top Fragger Badge",
+                        rulesDetails = "Standard competitive ruleset • Best of 3 maps",
+                        organizerName = "Harshgamer113",
+                        organizerEmail = "squad113@harshgamer.app",
                         maxSlots = 12,
                         filledSlots = 8
                     )
@@ -207,63 +224,230 @@ class HarshgamerRepository(
             )
         }
 
-        if (dao.getVideoCount() == 0) {
-            dao.insertVideos(
-                listOf(
-                    VideoItemEntity(
-                        title = "1v4 Final Zone Clutch + Zero Recoil 4-Finger Gyro Code",
-                        category = "Montages",
-                        duration = "12:48",
-                        viewsLabel = "48K views",
-                        viewsCount = 48_000L,
-                        youtubeUrl = "https://youtube.com/@harshgamer-113",
-                        uploadedBy = "Harshgamer113",
-                        ownerEmail = defaultOwner,
-                        description = "Full Erangel ranked breakdown with live hand-cam and updated 335% red-dot gyro sensitivity.",
-                        isSaved = true,
-                        publishedAt = now - 10_000L
-                    ),
-                    VideoItemEntity(
-                        title = "BGMI & Free Fire Sensitivity Masterclass (120 FPS Settings)",
-                        category = "Sensitivity Guides",
-                        duration = "15:20",
-                        viewsLabel = "72K views",
-                        viewsCount = 72_000L,
-                        youtubeUrl = "https://youtube.com/@harshgamer-113",
-                        uploadedBy = "Harshgamer113",
-                        ownerEmail = defaultOwner,
-                        description = "Step-by-step ADS, camera, and gyroscope tuning for close-range hipfire and mid-range sprays.",
-                        isSaved = false,
-                        publishedAt = now - 20_000L
-                    ),
-                    VideoItemEntity(
-                        title = "Harshgamer113 Night Clash Custom Rooms — Live Highlights",
-                        category = "Live Streams",
-                        duration = "44:15",
-                        viewsLabel = "31K views",
-                        viewsCount = 31_000L,
-                        youtubeUrl = "https://youtube.com/@harshgamer-113",
-                        uploadedBy = "Harshgamer113",
-                        ownerEmail = defaultOwner,
-                        description = "Community squad rotations, Pochinki hot-drops, and final circle callouts.",
-                        isSaved = false,
-                        publishedAt = now - 30_000L
-                    ),
-                    VideoItemEntity(
-                        title = "Top 5 TDM Drills to Win Every 1v1 Duel",
-                        category = "Sensitivity Guides",
-                        duration = "09:35",
-                        viewsLabel = "64K views",
-                        viewsCount = 64_000L,
-                        youtubeUrl = "https://youtube.com/@harshgamer-113",
-                        uploadedBy = "Harshgamer113",
-                        ownerEmail = defaultOwner,
-                        description = "Daily 10-minute crosshair placement, crouch-jiggle, and peek timing warmup routine.",
-                        isSaved = false,
-                        publishedAt = now - 40_000L
-                    )
-                )
+        val channelShortsUrl = "https://www.youtube.com/@harshgamer-113/shorts"
+        val curatedVideos = listOf(
+            VideoItemEntity(
+                title = "1v4 Final Zone Clutch + Zero Recoil 4-Finger Gyro Code",
+                category = "Montages",
+                duration = "12:48",
+                viewsLabel = "48K views",
+                viewsCount = 48_000L,
+                youtubeUrl = "https://youtube.com/@harshgamer-113",
+                storageType = "YOUTUBE",
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Full Erangel ranked breakdown with live hand-cam and updated 335% red-dot gyro sensitivity.",
+                isSaved = true,
+                publishedAt = now - 10_000L
+            ),
+            VideoItemEntity(
+                title = "BGMI & Free Fire Sensitivity Masterclass (120 FPS Settings)",
+                category = "Sensitivity Guides",
+                duration = "15:20",
+                viewsLabel = "72K views",
+                viewsCount = 72_000L,
+                youtubeUrl = "https://youtube.com/@harshgamer-113",
+                storageType = "YOUTUBE",
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Step-by-step ADS, camera, and gyroscope tuning for close-range hipfire and mid-range sprays.",
+                isSaved = false,
+                publishedAt = now - 20_000L
+            ),
+            VideoItemEntity(
+                title = "Harshgamer113 Night Clash Custom Rooms — Live Highlights",
+                category = "Live Streams",
+                duration = "44:15",
+                viewsLabel = "31K views",
+                viewsCount = 31_000L,
+                youtubeUrl = "https://youtube.com/@harshgamer-113",
+                storageType = "YOUTUBE",
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Community squad rotations, Pochinki hot-drops, and final circle callouts.",
+                isSaved = false,
+                publishedAt = now - 30_000L
+            ),
+            VideoItemEntity(
+                title = "Top 5 TDM Drills to Win Every 1v1 Duel",
+                category = "Sensitivity Guides",
+                duration = "09:35",
+                viewsLabel = "64K views",
+                viewsCount = 64_000L,
+                youtubeUrl = "https://youtube.com/@harshgamer-113",
+                storageType = "YOUTUBE",
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Daily 10-minute crosshair placement, crouch-jiggle, and peek timing warmup routine.",
+                isSaved = false,
+                publishedAt = now - 40_000L
+            ),
+            VideoItemEntity(
+                title = "1v4 Desert Eagle One-Tap Ace #Shorts",
+                category = "Shorts",
+                duration = "00:38",
+                viewsLabel = "95K views",
+                viewsCount = 95_000L,
+                likesCount = 8_400L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Free Fire Clash Squad clean 4-headshot wipe in 18 seconds! #freefire #shorts",
+                isSaved = false,
+                publishedAt = now - 5_000L
+            ),
+            VideoItemEntity(
+                title = "Impossible 335% Gyro Red-Dot Spray #Shorts",
+                category = "Shorts",
+                duration = "00:44",
+                viewsLabel = "112K views",
+                viewsCount = 112_000L,
+                likesCount = 10_200L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Zero recoil M416 spray from moving buggy — code inside Loadouts! #bgmi #shorts",
+                isSaved = false,
+                publishedAt = now - 4_500L
+            ),
+            VideoItemEntity(
+                title = "Fastest Sit-Up Gloo Wall Trick in Free Fire #Shorts",
+                category = "Shorts",
+                duration = "00:31",
+                viewsLabel = "140K views",
+                viewsCount = 140_000L,
+                likesCount = 14_900L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "360-degree sit-up gloo wall speed combo for custom rooms! #freefire #gloowall #shorts",
+                isSaved = false,
+                publishedAt = now - 4_000L
+            ),
+            VideoItemEntity(
+                title = "M1887 Two-Shot Squad Wipe at Clock Tower #Shorts",
+                category = "Shorts",
+                duration = "00:29",
+                viewsLabel = "88K views",
+                viewsCount = 88_000L,
+                likesCount = 7_650L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Insane close-range M1887 movement clutch in CS Ranked! #m1887 #shorts",
+                isSaved = false,
+                publishedAt = now - 3_500L
+            ),
+            VideoItemEntity(
+                title = "AWM Quick-Scope Double Headshot Clutch #Shorts",
+                category = "Shorts",
+                duration = "00:26",
+                viewsLabel = "126K views",
+                viewsCount = 126_000L,
+                likesCount = 11_300L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Clean no-scope + quick switch sniper wipe on @harshgamer-113! #sniper #shorts",
+                isSaved = false,
+                publishedAt = now - 3_000L
+            ),
+            VideoItemEntity(
+                title = "2GB/4GB RAM Zero Lag Secret Settings 2026 #Shorts",
+                category = "Shorts",
+                duration = "00:49",
+                viewsLabel = "165K views",
+                viewsCount = 165_000L,
+                likesCount = 16_400L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Smooth 60/90 FPS gameplay boost without frame drops! #harshgamer113 #shorts",
+                isSaved = false,
+                publishedAt = now - 2_500L
+            ),
+            VideoItemEntity(
+                title = "1v3 Custom Room Comeback with 5 HP Left! #Shorts",
+                category = "Shorts",
+                duration = "00:35",
+                viewsLabel = "79K views",
+                viewsCount = 79_000L,
+                likesCount = 6_900L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Heartbeat clutch in final zone tournament match! #customroom #shorts",
+                isSaved = false,
+                publishedAt = now - 2_000L
+            ),
+            VideoItemEntity(
+                title = "Best Drag Headshot Sensitivity for Every Phone #Shorts",
+                category = "Shorts",
+                duration = "00:42",
+                viewsLabel = "151K views",
+                viewsCount = 151_000L,
+                likesCount = 13_800L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "General 195 + Red Dot 182 settings for non-stop one-taps! #sensitivity #shorts",
+                isSaved = false,
+                publishedAt = now - 1_500L
+            ),
+            VideoItemEntity(
+                title = "UMP + MP40 Headshot Combo Destruction #Shorts",
+                category = "Shorts",
+                duration = "00:33",
+                viewsLabel = "92K views",
+                viewsCount = 92_000L,
+                likesCount = 8_100L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "CS Rank grandmaster rush with UMP drag headshots! #freefireshorts #shorts",
+                isSaved = false,
+                publishedAt = now - 1_000L
+            ),
+            VideoItemEntity(
+                title = "Harshgamer113 4-Finger HUD & Handcam Speed Test #Shorts",
+                category = "Shorts",
+                duration = "00:40",
+                viewsLabel = "104K views",
+                viewsCount = 104_000L,
+                likesCount = 9_500L,
+                isShort = true,
+                storageType = "YOUTUBE",
+                youtubeUrl = channelShortsUrl,
+                uploadedBy = "Harshgamer113",
+                ownerEmail = defaultOwner,
+                description = "Check exact finger placement & fast switch controls! #handcam #shorts",
+                isSaved = false,
+                publishedAt = now - 500L
             )
+        )
+
+        val existingTitles = dao.getVideosOnce().map { it.title }.toSet()
+        val missingVideos = curatedVideos.filter { it.title !in existingTitles }
+        if (missingVideos.isNotEmpty()) {
+            dao.insertVideos(missingVideos)
         }
 
         if (dao.getChatCount() == 0) {
@@ -381,6 +565,66 @@ class HarshgamerRepository(
                 registeredRole = ""
             )
         )
+    }
+
+    suspend fun createTournament(
+        title: String,
+        game: String,
+        mode: String,
+        mapName: String,
+        scheduleLabel: String,
+        customTimeLabel: String,
+        entryFee: String,
+        prizeLabel: String,
+        roomIdAndPass: String,
+        rulesDetails: String,
+        maxSlots: Int,
+        organizerName: String,
+        organizerEmail: String
+    ): Result<Long> {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isBlank()) {
+            return Result.failure(IllegalArgumentException("Tournament title is required."))
+        }
+        val cleanSchedule = scheduleLabel.trim()
+        val cleanCustomTime = customTimeLabel.trim().ifBlank { cleanSchedule }
+        if (cleanCustomTime.isBlank()) {
+            return Result.failure(IllegalArgumentException("Please enter custom room timing / schedule."))
+        }
+        val id = dao.insertScrim(
+            ScrimEntity(
+                title = cleanTitle.take(100),
+                game = game.trim().ifBlank { "Free Fire" },
+                mode = mode.trim().ifBlank { "Clash Squad 4v4" },
+                mapName = mapName.trim().ifBlank { "Bermuda" },
+                scheduleLabel = cleanSchedule.ifBlank { cleanCustomTime },
+                customTimeLabel = cleanCustomTime.take(120),
+                entryFee = entryFee.trim().ifBlank { "FREE" }.uppercase(),
+                prizeLabel = prizeLabel.trim().ifBlank { "Free Redeem Code + Winner Crown" }.take(100),
+                roomIdAndPass = roomIdAndPass.trim().take(120),
+                rulesDetails = rulesDetails.trim().take(400),
+                organizerName = organizerName.trim().ifBlank { "Squad 113 Host" },
+                organizerEmail = organizerEmail.trim().lowercase(),
+                maxSlots = maxSlots.coerceIn(2, 100),
+                filledSlots = 0
+            )
+        )
+        return Result.success(id)
+    }
+
+    suspend fun deleteTournament(
+        id: Long,
+        callerEmail: String,
+        isAdmin: Boolean
+    ): Result<Unit> {
+        val existing = dao.getScrimById(id)
+            ?: return Result.failure(IllegalStateException("Tournament not found."))
+        val caller = callerEmail.trim().lowercase()
+        if (!isAdmin && existing.organizerEmail.lowercase() != caller) {
+            return Result.failure(SecurityException("Access denied: you can only delete tournaments you hosted."))
+        }
+        dao.deleteScrimById(id)
+        return Result.success(Unit)
     }
 
     suspend fun addMatchLog(

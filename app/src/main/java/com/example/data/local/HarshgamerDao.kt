@@ -36,8 +36,17 @@ interface HarshgamerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertScrims(items: List<ScrimEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertScrim(item: ScrimEntity): Long
+
+    @Query("SELECT * FROM scrims WHERE id = :id LIMIT 1")
+    suspend fun getScrimById(id: Long): ScrimEntity?
+
     @Update
     suspend fun updateScrim(item: ScrimEntity)
+
+    @Query("DELETE FROM scrims WHERE id = :id")
+    suspend fun deleteScrimById(id: Long)
 
     @Query("SELECT * FROM match_logs ORDER BY playedAt DESC")
     fun observeMatchLogs(): Flow<List<MatchLogEntity>>
@@ -166,4 +175,42 @@ interface HarshgamerDao {
 
     @Query("DELETE FROM ai_prompt_logs WHERE id = :id")
     suspend fun deleteAiLogById(id: Long)
+
+    // Redeem Code Requests (1000+ Views YouTube Reward Flow)
+    @Query("SELECT * FROM redeem_requests ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END, createdAt DESC")
+    fun observeAllRedeemRequests(): Flow<List<RedeemRequestEntity>>
+
+    @Query("SELECT * FROM redeem_requests WHERE requesterEmail = :email ORDER BY createdAt DESC")
+    fun observeUserRedeemRequests(email: String): Flow<List<RedeemRequestEntity>>
+
+    @Query("SELECT * FROM redeem_requests WHERE requesterEmail = :email AND videoId = :videoId AND status != 'REJECTED' LIMIT 1")
+    suspend fun findActiveRedeemByVideo(email: String, videoId: String): RedeemRequestEntity?
+
+    @Query("SELECT * FROM redeem_requests WHERE id = :id LIMIT 1")
+    suspend fun getRedeemRequestById(id: Long): RedeemRequestEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRedeemRequest(request: RedeemRequestEntity): Long
+
+    @Update
+    suspend fun updateRedeemRequest(request: RedeemRequestEntity)
+
+    @Query("DELETE FROM redeem_requests WHERE id = :id")
+    suspend fun deleteRedeemRequestById(id: Long)
+
+    // Redeem Code Giveaways (Creator Giveaway Drops)
+    @Query("SELECT * FROM redeem_giveaways ORDER BY isActive DESC, createdAt DESC")
+    fun observeGiveaways(): Flow<List<RedeemGiveawayEntity>>
+
+    @Query("SELECT * FROM redeem_giveaways WHERE id = :id LIMIT 1")
+    suspend fun getGiveawayById(id: Long): RedeemGiveawayEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGiveaway(item: RedeemGiveawayEntity): Long
+
+    @Update
+    suspend fun updateGiveaway(item: RedeemGiveawayEntity)
+
+    @Query("DELETE FROM redeem_giveaways WHERE id = :id")
+    suspend fun deleteGiveawayById(id: Long)
 }

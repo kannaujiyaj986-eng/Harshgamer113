@@ -2,10 +2,10 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Tactical Cyber Arena Palette
-val ObsidianBase = Color(0xFF0B0D13)
-val SlateSurface = Color(0xFF131722)
-val SlateElevated = Color(0xFF1B2131)
+// Black Theme Palette (Sleek Pure Obsidian & Carbon)
+val ObsidianBase = Color(0xFF050608)
+val SlateSurface = Color(0xFF0E1118)
+val SlateElevated = Color(0xFF171C28)
 val SlateBorder = Color(0xFF283148)
 
 val ElectricCyan = Color(0xFF00E5FF)
@@ -22,12 +22,15 @@ val GoldRank = Color(0xFFFFB800)
 val TextPrimaryDark = Color(0xFFF3F6FC)
 val TextSecondaryDark = Color(0xFF9BA7BF)
 
-// Clean Light Palette (fallback if light theme explicitly toggled)
-val LightBase = Color(0xFFF5F7FB)
+// White Theme Palette (Crisp Pure White & High-Contrast Charcoal)
+val LightBase = Color(0xFFF6F7FA)
 val LightSurface = Color(0xFFFFFFFF)
-val LightElevated = Color(0xFFE9EEF7)
-val LightBorder = Color(0xFFD2DCEB)
+val LightElevated = Color(0xFFEAEEF5)
+val LightBorder = Color(0xFFD0D8E6)
 val CyanPrimaryLight = Color(0xFF006A78)
+val CyanContainerLight = Color(0xFFD4F1F5)
 val CrimsonSecondaryLight = Color(0xFFC81E3A)
-val TextPrimaryLight = Color(0xFF0F141F)
-val TextSecondaryLight = Color(0xFF4F5B70)
+val CrimsonContainerLight = Color(0xFFFFE1E6)
+val EmeraldTertiaryLight = Color(0xFF0B7A4B)
+val TextPrimaryLight = Color(0xFF0B0E14)
+val TextSecondaryLight = Color(0xFF475266)

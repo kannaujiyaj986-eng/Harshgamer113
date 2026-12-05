@@ -25,11 +25,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.HeadsetMic
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -82,6 +85,9 @@ fun ArenaScreen(
     onNavigateToChannel: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToRedeem: () -> Unit = {},
+    onNavigateToHelp: () -> Unit = {},
+    onNavigateToChats: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -142,8 +148,12 @@ fun ArenaScreen(
             QuickDashboardActions(
                 onUploadVideo = onNavigateToVideosUpload,
                 onOpenChannel = onNavigateToChannel,
+                onOpenTournaments = onNavigateToScrims,
                 onOpenProfile = onNavigateToProfile,
-                onOpenSettings = onNavigateToSettings
+                onOpenSettings = onNavigateToSettings,
+                onOpenRedeem = onNavigateToRedeem,
+                onOpenHelp = onNavigateToHelp,
+                onOpenChats = onNavigateToChats
             )
         }
 
@@ -540,8 +550,12 @@ private fun RigSpecRow(
 private fun QuickDashboardActions(
     onUploadVideo: () -> Unit,
     onOpenChannel: () -> Unit,
+    onOpenTournaments: () -> Unit,
     onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenRedeem: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenChats: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -551,7 +565,7 @@ private fun QuickDashboardActions(
     ) {
         CyberSectionHeader(
             title = "Creator & Hub Shortcuts",
-            subtitle = "Quick access to uploads, channel & account tools"
+            subtitle = "Quick access to uploads, tournaments, help & redeem codes"
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -585,6 +599,50 @@ private fun QuickDashboardActions(
                 Text("My Channel", style = MaterialTheme.typography.labelLarge)
             }
         }
+        Button(
+            onClick = onOpenTournaments,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("arena_middle_tournaments_button"),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        ) {
+            Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("FREE TOURNAMENTS & CUSTOM ROOMS", style = MaterialTheme.typography.labelLarge)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onOpenHelp,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .testTag("arena_quick_help_button"),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.65f))
+            ) {
+                Icon(Icons.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Help Center", style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = onOpenChats,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .testTag("arena_quick_chats_button"),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Icon(Icons.Filled.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Squad Chats", style = MaterialTheme.typography.labelLarge)
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -613,6 +671,27 @@ private fun QuickDashboardActions(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Settings", style = MaterialTheme.typography.labelLarge)
             }
+        }
+        OutlinedButton(
+            onClick = onOpenRedeem,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("arena_quick_redeem_button"),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f))
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CardGiftcard,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "FREE REDEEM CODE (1K+ YT VIEWS)",
+                color = MaterialTheme.colorScheme.tertiary,
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }

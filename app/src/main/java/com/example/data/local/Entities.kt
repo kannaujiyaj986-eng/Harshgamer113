@@ -27,7 +27,13 @@ data class ScrimEntity(
     val mode: String,
     val mapName: String,
     val scheduleLabel: String,
+    val customTimeLabel: String = "",
+    val entryFee: String = "FREE",
     val prizeLabel: String,
+    val roomIdAndPass: String = "",
+    val rulesDetails: String = "",
+    val organizerName: String = "Harshgamer113",
+    val organizerEmail: String = "squad113@harshgamer.app",
     val maxSlots: Int,
     val filledSlots: Int,
     val isRegistered: Boolean = false,
@@ -95,6 +101,10 @@ data class VideoItemEntity(
     val youtubeUrl: String,
     val thumbUrl: String = "",
     val viewsCount: Long = 0L,
+    val likesCount: Long = 0L,
+    val isLiked: Boolean = false,
+    val isShort: Boolean = false,
+    val storageType: String = "LINK",
     val uploadedBy: String = "Harshgamer113",
     val ownerEmail: String = "squad113@harshgamer.app",
     val description: String,
@@ -152,5 +162,38 @@ data class AiPromptLogEntity(
     val prompt: String,
     val response: String,
     val category: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "redeem_requests")
+data class RedeemRequestEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val requesterEmail: String,
+    val requesterName: String,
+    val youtubeUrl: String,
+    val videoId: String,
+    val videoTitle: String,
+    val viewCount: Long,
+    val verifiedByFetch: Boolean = false,
+    val rewardNote: String = "",
+    val status: String = "PENDING", // PENDING, ISSUED, REJECTED
+    val redeemCode: String = "",
+    val adminNote: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "redeem_giveaways")
+data class RedeemGiveawayEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val rewardType: String,
+    val code: String,
+    val creatorName: String,
+    val creatorEmail: String,
+    val claimedByEmails: String = "",
+    val maxClaims: Int = 25,
+    val claimCount: Int = 0,
+    val isActive: Boolean = true,
     val createdAt: Long = System.currentTimeMillis()
 )

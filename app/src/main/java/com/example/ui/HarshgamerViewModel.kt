@@ -11,6 +11,8 @@ import com.example.data.local.HelpQuestionEntity
 import com.example.data.local.LoadoutEntity
 import com.example.data.local.MatchLogEntity
 import com.example.data.local.PlayerProfileEntity
+import com.example.data.local.RedeemGiveawayEntity
+import com.example.data.local.RedeemRequestEntity
 import com.example.data.local.ScrimEntity
 import com.example.data.local.SquadNoteEntity
 import com.example.data.repository.AuthRepository
@@ -18,8 +20,10 @@ import com.example.data.repository.ChatRepository
 import com.example.data.repository.HarshgamerRepository
 import com.example.data.repository.LocalGamerUser
 import com.example.data.repository.Message
+import com.example.data.repository.RedeemRepository
 import com.example.data.repository.Video
 import com.example.data.repository.VideoRepository
+import com.example.data.repository.YouTubeVideoInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,8 +76,14 @@ data class HarshgamerUiState(
     val blockedUsers: List<BlockedUserEntity> = emptyList(),
     val helpQuestions: List<HelpQuestionEntity> = emptyList(),
     val aiLogs: List<AiPromptLogEntity> = emptyList(),
+    val myRedeemRequests: List<RedeemRequestEntity> = emptyList(),
+    val adminRedeemRequests: List<RedeemRequestEntity> = emptyList(),
+    val giveaways: List<RedeemGiveawayEntity> = emptyList(),
+    val pendingRedeemCount: Int = 0,
+    val localStorageBytes: Long = 0L,
     val isAiGenerating: Boolean = false,
     val isLiveGeminiEnabled: Boolean = false,
+    val isDarkTheme: Boolean = true,
     val isReady: Boolean = false
 )
 
@@ -84,6 +94,7 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
     val authRepository: AuthRepository
     val videoRepository: VideoRepository
     val chatRepository: ChatRepository
+    val redeemRepository: RedeemRepository
 
     private val selectedGameFilter = MutableStateFlow("All")
     private val favoritesOnly = MutableStateFlow(false)
@@ -95,13 +106,16 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
     private val videoUploadState = MutableStateFlow(VideoUploadState())
     private val isAiGenerating = MutableStateFlow(false)
     private val seeded = MutableStateFlow(false)
+    private val localStorageBytes = MutableStateFlow(0L)
 
     init {
         val dao = HarshgamerDatabase.getInstance(application).harshgamerDao()
         repository = HarshgamerRepository(dao)
         authRepository = AuthRepository(application, dao)
         videoRepository = VideoRepository(dao)
+        redeemRepository = RedeemRepository(dao)
         chatRepository = ChatRepository(dao) { authRepository.currentUser.value }
+        localStorageBytes.value = videoRepository.getLocalMediaBytesUsed(application)
         viewModelScope.launch {
             authRepository.ensureSeedCreatorAccount()
             repository.ensureSeeded()
@@ -120,7 +134,9 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         val uploadState: VideoUploadState,
         val aiGenerating: Boolean,
         val seeded: Boolean,
-        val rememberLogin: Boolean
+        val localStorageBytes: Long,
+        val rememberLogin: Boolean,
+        val isDarkTheme: Boolean
     )
 
     private val filterPartA = combine(
@@ -138,8 +154,8 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         adminModeOverride,
         videoUploadState,
         isAiGenerating,
-        seeded
-    ) { chatRoom, admin, upload, aiGen, isSeeded ->
+        combine(seeded, localStorageBytes) { isSeeded, bytes -> isSeeded to bytes }
+    ) { chatRoom, admin, upload, aiGen, seededAndBytes ->
         FilterState(
             game = "",
             favoritesOnly = false,
@@ -150,23 +166,31 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
             adminOverride = admin,
             uploadState = upload,
             aiGenerating = aiGen,
-            seeded = isSeeded,
-            rememberLogin = true
+            seeded = seededAndBytes.first,
+            localStorageBytes = seededAndBytes.second,
+            rememberLogin = true,
+            isDarkTheme = true
         )
     }
+
+    private val authPrefsFlow = combine(
+        authRepository.rememberLogin,
+        authRepository.isDarkTheme
+    ) { rememberMe, darkTheme -> rememberMe to darkTheme }
 
     private val filterFlow = combine(
         filterPartA,
         filterPartB,
-        authRepository.rememberLogin
-    ) { a, b, rememberMe ->
+        authPrefsFlow
+    ) { a, b, authPrefs ->
         b.copy(
             game = a[0],
             favoritesOnly = a[1].toBoolean(),
             noteCategory = a[2],
             videoCategory = a[3],
             videoSearch = a[4],
-            rememberLogin = rememberMe
+            rememberLogin = authPrefs.first,
+            isDarkTheme = authPrefs.second
         )
     }
 
@@ -199,7 +223,10 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         val chats: List<Message>,
         val blockedUsers: List<BlockedUserEntity>,
         val helpQuestions: List<HelpQuestionEntity>,
-        val aiLogs: List<AiPromptLogEntity>
+        val aiLogs: List<AiPromptLogEntity>,
+        val myRedeemRequests: List<RedeemRequestEntity>,
+        val allRedeemRequests: List<RedeemRequestEntity>,
+        val giveaways: List<RedeemGiveawayEntity>
     )
 
     private val roomMessagesFlow = selectedChatRoom.flatMapLatest { roomId ->
@@ -214,6 +241,19 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         chatRepository.observeMyQuestions()
     }
 
+    private val myRedeemFlow = authRepository.currentUser.flatMapLatest { user ->
+        if (user == null) flowOf(emptyList())
+        else redeemRepository.observeUserRequests(user.email)
+    }
+
+    private val redeemBundleFlow = combine(
+        myRedeemFlow,
+        redeemRepository.observeAllRequests(),
+        redeemRepository.observeGiveaways()
+    ) { mine, all, giveaways ->
+        Triple(mine, all, giveaways)
+    }
+
     private val chatBundleFlow = combine(
         roomMessagesFlow,
         blockedUsersFlow,
@@ -226,15 +266,19 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         authRepository.currentUser,
         videoRepository.observeVideos(),
         chatBundleFlow,
-        repository.aiLogs
-    ) { user, videos, chatBundle, aiLogs ->
+        repository.aiLogs,
+        redeemBundleFlow
+    ) { user, videos, chatBundle, aiLogs, redeemBundle ->
         CommunitySnapshot(
             user = user,
             videos = videos,
             chats = chatBundle.first,
             blockedUsers = chatBundle.second,
             helpQuestions = chatBundle.third,
-            aiLogs = aiLogs
+            aiLogs = aiLogs,
+            myRedeemRequests = redeemBundle.first,
+            allRedeemRequests = redeemBundle.second,
+            giveaways = redeemBundle.third
         )
     }
 
@@ -258,6 +302,7 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
             val catOk = when (filters.videoCategory) {
                 "All" -> true
                 "Saved" -> video.isSaved
+                "Shorts" -> video.isShort || video.category.equals("Shorts", ignoreCase = true)
                 "My Videos" -> userEmail.isNotBlank() && video.ownerEmail.equals(userEmail, ignoreCase = true)
                 else -> video.category.equals(filters.videoCategory, ignoreCase = true)
             }
@@ -311,8 +356,18 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
             blockedUsers = community.blockedUsers,
             helpQuestions = community.helpQuestions,
             aiLogs = community.aiLogs,
+            myRedeemRequests = community.myRedeemRequests,
+            adminRedeemRequests = if (isAdmin) community.allRedeemRequests else emptyList(),
+            giveaways = community.giveaways,
+            pendingRedeemCount = if (isAdmin) {
+                community.allRedeemRequests.count { it.status == RedeemRepository.STATUS_PENDING }
+            } else {
+                community.myRedeemRequests.count { it.status == RedeemRepository.STATUS_ISSUED }
+            },
+            localStorageBytes = filters.localStorageBytes,
             isAiGenerating = filters.aiGenerating,
             isLiveGeminiEnabled = repository.isLiveGeminiEnabled,
+            isDarkTheme = filters.isDarkTheme,
             isReady = filters.seeded
         )
     }.stateIn(
@@ -320,7 +375,8 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         started = SharingStarted.WhileSubscribed(5000L),
         initialValue = HarshgamerUiState(
             currentUser = authRepository.currentUser.value,
-            rememberLogin = authRepository.rememberLogin.value
+            rememberLogin = authRepository.rememberLogin.value,
+            isDarkTheme = authRepository.isDarkTheme.value
         )
     )
 
@@ -332,6 +388,11 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
     fun setChatRoom(roomId: String) { selectedChatRoom.value = roomId }
     fun toggleAdminMode() { adminModeOverride.value = !adminModeOverride.value }
     fun setRememberLogin(enabled: Boolean) { authRepository.setRememberLogin(enabled) }
+    fun setDarkTheme(dark: Boolean) { authRepository.setDarkTheme(dark) }
+
+    fun refreshLocalStorageUsage() {
+        localStorageBytes.value = videoRepository.getLocalMediaBytesUsed(getApplication())
+    }
 
     fun clearVideoUploadError() {
         videoUploadState.value = videoUploadState.value.copy(errorMessage = null)
@@ -341,6 +402,8 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         title: String,
         desc: String,
         category: String,
+        isShort: Boolean,
+        storageMode: String,
         videoUri: Uri?,
         thumbUri: Uri?,
         directVideoUrl: String,
@@ -355,22 +418,49 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
                 val user = uiState.value.currentUser
                     ?: throw IllegalStateException("Please log in before uploading videos.")
                 val appCtx = getApplication<Application>()
+                val useCloudinary = storageMode == "CLOUDINARY" &&
+                    cloudName.isNotBlank() &&
+                    cloudName.trim() != "YOUR_CLOUD_NAME"
+
+                val extractedDuration = if (videoUri != null) {
+                    videoRepository.extractVideoDuration(appCtx, videoUri)
+                } else {
+                    if (isShort) "00:45" else "HD"
+                }
+
+                var isLocalVideo = false
+                var wasCloudinaryVideo = false
                 val finalVideoUrl = if (videoUri != null) {
-                    videoRepository.uploadToCloudinary(
-                        ctx = appCtx,
-                        uri = videoUri,
-                        cloudName = cloudName,
-                        uploadPreset = uploadPreset,
-                        onProgress = { pct ->
-                            videoUploadState.value = videoUploadState.value.copy(progressPercent = pct)
-                        }
-                    )
+                    if (useCloudinary) {
+                        wasCloudinaryVideo = true
+                        videoRepository.uploadToCloudinary(
+                            ctx = appCtx,
+                            uri = videoUri,
+                            cloudName = cloudName,
+                            uploadPreset = uploadPreset,
+                            onProgress = { pct ->
+                                videoUploadState.value = videoUploadState.value.copy(progressPercent = pct)
+                            }
+                        )
+                    } else {
+                        isLocalVideo = true
+                        videoRepository.persistPickedMediaLocally(
+                            ctx = appCtx,
+                            uri = videoUri,
+                            folderName = "videos",
+                            expectedKind = "video",
+                            maxBytes = 250L * 1024 * 1024,
+                            onProgress = { pct ->
+                                videoUploadState.value = videoUploadState.value.copy(progressPercent = pct)
+                            }
+                        )
+                    }
                 } else {
                     directVideoUrl.trim()
                 }
 
                 val finalThumbUrl = if (thumbUri != null) {
-                    if (cloudName.isNotBlank()) {
+                    if (useCloudinary) {
                         videoRepository.uploadToCloudinary(
                             ctx = appCtx,
                             uri = thumbUri,
@@ -391,16 +481,25 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
                     directThumbUrl.trim()
                 }
 
+                val detectedStorage = videoRepository.detectStorageType(
+                    url = finalVideoUrl,
+                    wasCloudinary = wasCloudinaryVideo,
+                    isLocal = isLocalVideo
+                )
                 val uploader = uiState.value.playerProfile?.fullName?.ifBlank { user.displayName } ?: user.displayName
                 videoRepository.saveVideo(
                     title = title,
                     desc = desc,
-                    category = category,
+                    category = if (isShort) "Shorts" else category,
                     videoUrl = finalVideoUrl,
                     thumbUrl = finalThumbUrl,
                     uploadedBy = uploader,
-                    ownerEmail = user.email
+                    ownerEmail = user.email,
+                    duration = extractedDuration,
+                    isShort = isShort,
+                    storageType = detectedStorage
                 )
+                refreshLocalStorageUsage()
                 videoUploadState.value = VideoUploadState()
                 onSuccess()
             } catch (e: CancellationException) {
@@ -442,6 +541,7 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             val email = uiState.value.currentUser?.email.orEmpty()
             val res = videoRepository.deleteVideo(id, email, uiState.value.isAdmin)
+            refreshLocalStorageUsage()
             onResult(res)
         }
     }
@@ -452,6 +552,10 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
 
     fun toggleVideoSaved(video: Video) {
         viewModelScope.launch { videoRepository.toggleSaved(video) }
+    }
+
+    fun toggleVideoLiked(video: Video) {
+        viewModelScope.launch { videoRepository.toggleLiked(video) }
     }
 
     fun updateProfilePhoto(
@@ -576,6 +680,56 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { repository.leaveScrim(scrim) }
     }
 
+    fun createTournament(
+        organizerName: String,
+        title: String,
+        game: String,
+        mode: String,
+        mapName: String,
+        scheduleLabel: String,
+        customTimeLabel: String,
+        entryFee: String,
+        prizeLabel: String,
+        roomIdAndPass: String,
+        rulesDetails: String,
+        maxSlots: Int,
+        onResult: (Result<Long>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val user = uiState.value.currentUser
+            val cleanHostName = organizerName.trim()
+                .ifBlank { uiState.value.playerProfile?.fullName?.ifBlank { user?.displayName } ?: user?.displayName.orEmpty() }
+            if (cleanHostName.isBlank()) {
+                onResult(Result.failure(IllegalArgumentException("Please enter your name to host a tournament.")))
+                return@launch
+            }
+            onResult(
+                repository.createTournament(
+                    title = title,
+                    game = game,
+                    mode = mode,
+                    mapName = mapName,
+                    scheduleLabel = scheduleLabel,
+                    customTimeLabel = customTimeLabel,
+                    entryFee = entryFee,
+                    prizeLabel = prizeLabel,
+                    roomIdAndPass = roomIdAndPass,
+                    rulesDetails = rulesDetails,
+                    maxSlots = maxSlots,
+                    organizerName = cleanHostName,
+                    organizerEmail = user?.email.orEmpty()
+                )
+            )
+        }
+    }
+
+    fun deleteTournament(id: Long, onResult: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            val email = uiState.value.currentUser?.email.orEmpty()
+            onResult(repository.deleteTournament(id, email, uiState.value.isAdmin))
+        }
+    }
+
     fun addMatchLog(
         game: String,
         mode: String,
@@ -652,6 +806,143 @@ class HarshgamerViewModel(application: Application) : AndroidViewModel(applicati
 
     fun deleteAiLog(id: Long) {
         viewModelScope.launch { repository.deleteAiLog(id) }
+    }
+
+    fun generateSampleRedeemCode(): String = redeemRepository.generateFormattedRedeemCode()
+
+    fun checkYouTubeVideoForRedeem(
+        rawUrl: String,
+        onResult: (Result<YouTubeVideoInfo>) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(redeemRepository.fetchYouTubeVideoInfo(rawUrl))
+        }
+    }
+
+    fun submitRedeemRequest(
+        youtubeUrl: String,
+        videoTitle: String,
+        viewCount: Long,
+        verifiedByFetch: Boolean,
+        rewardNote: String,
+        onResult: (Result<Long>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val user = uiState.value.currentUser
+            if (user == null) {
+                onResult(Result.failure(IllegalStateException("Please log in first.")))
+                return@launch
+            }
+            val displayName = uiState.value.playerProfile?.fullName?.ifBlank { user.displayName } ?: user.displayName
+            onResult(
+                redeemRepository.submitRedeemRequest(
+                    requesterEmail = user.email,
+                    requesterName = displayName,
+                    youtubeUrl = youtubeUrl,
+                    videoTitle = videoTitle,
+                    viewCount = viewCount,
+                    verifiedByFetch = verifiedByFetch,
+                    rewardNote = rewardNote
+                )
+            )
+        }
+    }
+
+    fun issueRedeemCode(
+        requestId: Long,
+        redeemCode: String,
+        adminNote: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(
+                redeemRepository.issueRedeemCode(
+                    requestId = requestId,
+                    isAdmin = uiState.value.isAdmin,
+                    redeemCode = redeemCode,
+                    adminNote = adminNote
+                )
+            )
+        }
+    }
+
+    fun rejectRedeemRequest(
+        requestId: Long,
+        reason: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(
+                redeemRepository.rejectRedeemRequest(
+                    requestId = requestId,
+                    isAdmin = uiState.value.isAdmin,
+                    reason = reason
+                )
+            )
+        }
+    }
+
+    fun deleteRedeemRequest(
+        requestId: Long,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val email = uiState.value.currentUser?.email.orEmpty()
+            onResult(
+                redeemRepository.deleteRedeemRequest(
+                    requestId = requestId,
+                    callerEmail = email,
+                    isAdmin = uiState.value.isAdmin
+                )
+            )
+        }
+    }
+
+    fun createGiveaway(
+        title: String,
+        rewardType: String,
+        code: String,
+        maxClaims: Int,
+        onResult: (Result<Long>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val user = uiState.value.currentUser
+            if (user == null) {
+                onResult(Result.failure(IllegalStateException("Please log in first.")))
+                return@launch
+            }
+            val creatorName = uiState.value.playerProfile?.fullName?.ifBlank { user.displayName } ?: user.displayName
+            onResult(
+                redeemRepository.createGiveaway(
+                    isAdmin = uiState.value.isAdmin,
+                    title = title,
+                    rewardType = rewardType,
+                    code = code,
+                    creatorName = creatorName,
+                    creatorEmail = user.email,
+                    maxClaims = maxClaims
+                )
+            )
+        }
+    }
+
+    fun claimGiveaway(
+        giveawayId: Long,
+        onResult: (Result<String>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val email = uiState.value.currentUser?.email.orEmpty()
+            onResult(redeemRepository.claimGiveaway(giveawayId, email))
+        }
+    }
+
+    fun deleteGiveaway(
+        giveawayId: Long,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(redeemRepository.deleteGiveaway(giveawayId, uiState.value.isAdmin))
+        }
     }
 
     fun logout() {
